@@ -4,12 +4,12 @@
 > No PC do Pedro a pasta do projeto é `C:\Users\pedro\Desktop\PAP`.
 > Atualizar sempre que houver decisões importantes.
 
-**Última atualização:** 2026-11-20 (hardware fechado: NUC5i3RYH; MVP + correções pré-projeto Gil; Chatterbox removido)
+**Última atualização:** 2026-12-01 (handoff Claude: `CLAUDE.md` + `docs/HANDOFF-CLAUDE.md`; gostos tools; wake ric.onnx; NUC caminho principal)
 **Aluno:** Pedro Albuquerque  
 **Curso:** Profissional de Técnico/a de Informática — Sistemas (turma 3-TIS)  
 **Orientador:** Gil Ribeiro  
 **Trabalho:** PAP — Prova de Aptidão Profissional  
-**Calendário:** provisório. Fonte: COORD.007 Regulamento da PAP 2025/26, art.º 8.º, versão de 03/10/2026. O regulamento 2026/27 ainda não foi publicado. A Direção Pedagógica indicou que os prazos se mantêm iguais aos de 2025/26; como o mesmo dia do mês cai um dia da semana mais tarde, cada prazo passa para a sexta-feira dessa semana.
+**Calendário:** oficial. Fonte: COORD.007 Regulamento da PAP 2026/27 (23/11/2026). Mudança relevante face ao provisório: 2.º relatório intercalar a **17/03/2027** (antes 26/03).
 
 ---
 
@@ -59,12 +59,21 @@ Construir e testar o RIC como protótipo de apoio à pessoa, com privacidade e u
 
 Cada função aprofunda-se à vez: o que faz, o que precisa, o que cabe no prazo. A lista completa de metas não é promessa de entrega.
 
-### 3.1 Skills no Cursor (workflow)
+### 3.0 Objetivos específicos (pré-projeto)
 
-- **Código** (features, bugs, refactors, reviews): usar **Ponytail** (`/ponytail`) — quase sempre. Exceção rara: spike exploratório ou pedido explícito em contrário.
-- **Aprender enquanto faz** (defesa / entender o código): **Learning** (`/learning`) — estilo professor: boilerplate pela IA, decisões e núcleo com `TODO(human)` para o Pedro; uma pergunta de cada vez. Combinar com Ponytail. Desligar com “faz tu” quando quiser velocidade.
-- **Figuras de sistema**: Diagram Design — ver `docs/design/arquitetura-ric.html`.
-- **Prosa** (Anexo, relatório, texto para o orientador): Humanizer. Não reescrever specs técnicas densas (`ARQUITETURA`, tabelas de estado) só por estilo.
+1. Implementar um sistema de **lembretes offline** (criar, disparar, «Já fiz», «Adiar») que funcione sem LLM e sem Internet.  
+2. Desenvolver a **interação por voz** em português de Portugal (reconhecimento, síntese e wake-word), com botões e texto no ecrã como apoio.  
+3. Integrar uma **LLM local** para conversa básica e ferramentas de lembrete não médico, sem enviar dados sensíveis para a cloud por defeito.  
+4. Construir a **interface kiosk** (rosto e alertas) num ecrã tactile, no mesmo equipamento, com corpo mínimo parado.  
+5. Garantir **memória mínima local** (perfil, gostos, histórico curto) e **modo cuidador com PIN**, de forma a que medicação e lembretes críticos só sejam geridos pelo cuidador.
+
+### 3.1 Workflow com o assistente (Cursor / Claude)
+
+- **Código:** mudanças mínimas e completas (espírito Ponytail). Sem over-engineering.
+- **Aprender / defesa:** modo professor quando o Pedro pedir (decisões com `TODO(human)`, uma pergunta de cada vez).
+- **Figuras:** `docs/design/*.html`.
+- **Prosa PAP:** tom humano (Humanizer); specs densas não se “embelezam” à toa.
+- **Handoff Claude (2026-12-01):** [`CLAUDE.md`](CLAUDE.md) (permanente), [`docs/HANDOFF-CLAUDE.md`](docs/HANDOFF-CLAUDE.md), [`docs/PROMPT-INICIO-CLAUDE.md`](docs/PROMPT-INICIO-CLAUDE.md), **skills/hooks:** [`docs/CLAUDE-SETUP-SKILLS-HOOKS.md`](docs/CLAUDE-SETUP-SKILLS-HOOKS.md). Os 3 em `docs/` são **só migração** — apagar quando o Claude já tiver contexto + skills; limpar estes links depois.
 
 ---
 
@@ -215,12 +224,12 @@ Pessoa  ↔  Ecrã tactile kiosk (rosto SVG estilo EVE + lab de expressões; tex
 | Utilizadores | Idoso (principal); cuidador (PIN local + aviso em falha crítica) |
 | Prioridade | Interação primeiro; locomoção depois |
 | Foco desta PAP | Protótipo do RIC. Recolha escolar, TAS/TIS e utentes = visão futura |
-| Hardware cérebro | **Intel NUC5i3RYH** (i3-5010U) reaproveitado → **16 GB** DDR3L; DN2820FYK só reserva |
-| Hardware UI | Ecrã **tactile** HDMI/DP no mesmo NUC (sem tablet à parte) |
+| Hardware cérebro | **Em avaliação:** Via A **NUC5i3RYH** → 16 GB **ou** Via B **Pi 5 + AI HAT+ 2**; DN2820FYK só reserva |
+| Hardware UI | Ecrã **tactile** no mesmo equipamento (sem tablet à parte) |
 | Função única júri | **Lembretes offline** (criar → disparar → Já fiz / Adiar) |
 | MVP desta PAP | Voz offline PT + lembretes (sem LLM) + memória mínima + UI kiosk; resto = extra |
 | Pré-projeto (correções Gil) | Textos em [`docs/CORRECOES-PRE-PROJETO.md`](docs/CORRECOES-PRE-PROJETO.md) |
-| SO do protótipo / demo | **Linux Mint XFCE**; validar tactile em live USB |
+| SO do protótipo / demo | Via A: **Linux Mint XFCE**; Via B: **Raspberry Pi OS** (stack Hailo); validar tactile em live USB |
 | SO de desenvolvimento | Windows (ou outro) opcional; alvo de execução = Linux do RIC |
 | Disco na máquina RIC | `/home/ric/ric-app/` + `/home/ric/ric-data/` |
 | Rede UI↔cérebro | `http://127.0.0.1:8787` — REST `/api/v1` + WS `/ws` |
@@ -254,16 +263,19 @@ Detalhe completo nível 5: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) secção
 
 ---
 
-## 10. Hardware (fechado 2026-11-20)
+## 10. Hardware (NUC caminho principal — 2026-12-01)
 
-**Cérebro:** Intel **NUC5i3RYH** (Core i3-5010U), reaproveitado, expansão a **16 GB** DDR3L-1600 SO-DIMM.  
-**Reserva:** NUC **DN2820FYK** (Celeron N2820) — não sustenta LLM + STT juntos; não é a demo.  
-**UI / áudio:** ecrã **tactile** no mesmo NUC + microfone e colunas (emprestar ou comprar).  
-**SO:** **Linux Mint XFCE**; UI em `127.0.0.1:8787`. Windows só no PC de desenvolvimento.  
-**Corpo mínimo:** estrutura parada tipo gato — [`docs/estudos/VISUAL-E-CORPO.md`](docs/estudos/VISUAL-E-CORPO.md).  
-**Fora:** Raspberry Pi / AI HAT (só se o NUC falhar, com justificação); Arduino / locomoção.
+| Papel | Cérebro | Notas |
+|---|---|---|
+| **Principal** | Intel **NUC5i3RYH** → 16 GB DDR3L | Demo; Mint XFCE; Ollama `qwen2.5:3b`. Protótipo ainda no **PC pessoal** |
+| **Reserva** | **DN2820FYK/FYB** (Celeron) | Confirmado por foto da placa; insuficiente para LLM+STT |
+| **Alternativa estudada** | **Pi 5 8 GB + AI HAT+ 2** | Documentada; não é etapa à parte |
 
-Inventário + comparação dos NUCs: [`docs/INVENTARIO-HARDWARE.md`](docs/INVENTARIO-HARDWARE.md) · Orçamento C3: [`docs/ORCAMENTO.md`](docs/ORCAMENTO.md) · Correções pré-projeto: [`docs/CORRECOES-PRE-PROJETO.md`](docs/CORRECOES-PRE-PROJETO.md)
+**UI / áudio:** ecrã tactile + mic + colunas.  
+**Corpo mínimo:** gato parado — [`docs/estudos/VISUAL-E-CORPO.md`](docs/estudos/VISUAL-E-CORPO.md).  
+**Fora:** locomoção; HAT 13/26 TOPS como “LLM” (é visão).
+
+Inventário: [`docs/INVENTARIO-HARDWARE.md`](docs/INVENTARIO-HARDWARE.md) · Orçamento: [`docs/ORCAMENTO.md`](docs/ORCAMENTO.md) · Comparação: [`docs/estudos/COMPARACAO-NUC-VS-PI-ARQUITETURA.md`](docs/estudos/COMPARACAO-NUC-VS-PI-ARQUITETURA.md) · Pré-projeto: [`docs/CORRECOES-PRE-PROJETO.md`](docs/CORRECOES-PRE-PROJETO.md)
 
 ---
 
@@ -288,35 +300,37 @@ Inventário + comparação dos NUCs: [`docs/INVENTARIO-HARDWARE.md`](docs/INVENT
 
 ---
 
-## 12. Calendário provisório 2026/27
+## 12. Calendário oficial 2026/27
 
 O processo, as etapas e o tempo estão em [`docs/PLANEAMENTO.md`](docs/PLANEAMENTO.md). As fichas em [`docs/metas/`](docs/metas/README.md) dizem o quê; o planeamento diz como e quando.
 
 | Prazo | O que entregar |
 |---|---|
-| 23/10/2026 | Planificação do projeto (Anexo I) ao orientador. Até esta data só se planifica |
-| 27/11/2026 | Aceitação dos projetos pelo Conselho Pedagógico |
+| 06/11/2026 | Planificação do projeto (Anexo I) ao orientador |
+| 30/11/2026 | Aceitação dos projetos pelo Conselho Pedagógico |
 | 08/01/2027 | 1.º relatório intercalar (Anexo II) + autoavaliação (Anexo IV) — fim da etapa 1 |
-| 26/03/2027 | 2.º relatório intercalar + autoavaliação — fim da etapa 2 |
+| 17/03/2027 | 2.º relatório intercalar + autoavaliação — fim da etapa 2 |
 | 21/05/2027 | 3.º relatório intercalar + autoavaliação — fim da etapa 3 |
 | 18/06/2027 | Relatório final e entrega do trabalho (impresso + digital) |
 | até 09/07/2027 | Apresentação e defesa perante o júri (30 min) |
 
-Quando o regulamento 2026/27 for aprovado, estas datas podem mudar.
+Fonte: Calendário PAP 2026/27 oficial (COORD.007, 23/11/2026).
 
-### Etapas (P1-crono, 2026-10-25)
+### Etapas (P1-crono — exactamente 3, com subfases)
 
-| Até | Foco |
-|---|---|
-| 23/10/2026 | Planificação (Anexo I) |
-| Etapa 1 (08/01/2027) | Reescrita + Mint XFCE + 1.ª fatia lembretes/API/UI → voz + Ollama tools |
-| Etapa 2 (26/03/2027) | Música + histórias + gostos/memória + PIN cuidador + meds só cuidador |
-| Etapa 3 (21/05/2027) | Telegram D1+D3 + polish + testes + docs/ética; stretch se sobrar |
-| 18/06/2027 | Relatório |
-| 09/07/2027 | Defesa |
+Exactamente **3 etapas** (= 3 relatórios intercalares). Hardware: **NUC** caminho principal; Pi + AI HAT+ 2 = alternativa estudada (não é etapa à parte).
 
-Detalhe: [`docs/PLANEAMENTO.md`](docs/PLANEAMENTO.md) · Arquitetura: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).  
-Nota: [`docs/PLANEAMENTO-ETAPA-1.md`](docs/PLANEAMENTO-ETAPA-1.md) ainda descreve o protótipo antigo (2026-10-09); prevalece o P1-crono e a arquitetura de 2026-10-25.
+| Etapa | De | Até | Subfases (resumo) |
+|---|---|---|---|
+| **1** Núcleo + voz | **07/11/2026** | 08/01/2027 | 1.1 Lembretes/API/UI · 1.2 Voz+LLM tools · 1.3 Wake «ei RIC» · 1.4 Deploy NUC · 1.5 Relatório 1 |
+| **2** Companhia + cuidador | 09/01/2027 | 17/03/2027 | 2.1 Música · 2.2 Histórias · 2.3 Memória/gostos · 2.4 PIN cuidador · 2.5 Relatório 2 |
+| **3** Avisos + polish | 18/03/2027 | 21/05/2027 | 3.1 Telegram D1+D3 · 3.2 Polish/testes · 3.3 Docs/ética · 3.4 Stretch · 3.5 Relatório 3 |
+| Final (fora das 3) | 22/05/2027 | 18/06 + até 09/07/2027 | Relatório final + defesa |
+
+**Estado (2026-12-01):** 1.1–1.2 feitos no PC (+ tools gostos); 1.3 `ric.onnx` instalado mas pronúncia EN frágil (retreinar `ay rick`); 1.4–3.x por fazer.
+
+Detalhe completo: [`docs/PLANEAMENTO.md`](docs/PLANEAMENTO.md) · Arquitetura: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).  
+Nota: [`docs/PLANEAMENTO-ETAPA-1.md`](docs/PLANEAMENTO-ETAPA-1.md) ainda descreve o protótipo antigo; prevalece o P1-crono com subfases e a arquitetura de 2026-10-25.
 
 BackOffice e canal próprio de monitorização **não** entram como produto nestas etapas. O módulo `notify` fica preparado para os substituir no projeto final.
 
@@ -338,23 +352,26 @@ BackOffice e canal próprio de monitorização **não** entram como produto nest
 - [x] Voz TTS: Piper tugão **medium 1.5.0** (+ SAPI/espeak fallback) nos alertas
 - [x] Voz wake→STT: botão Falar + `VoiceSession` + API `/voice/*` + faster-whisper
 - [x] LLM Ollama `qwen2.5:3b` na conversa por voz (tools: listar/criar/apagar lembretes não médicos)
-- [x] Chatterbox testado e **descartado** (CPU lento / deps pesadas); Piper é o TTS do projeto
-- [x] Promovido tugão 1.5.0 a default (A/B vs 1.0.0); sem rotina de updates (cadência irregular)
-- [x] Wake contínuo openWakeWord + sounddevice (loop provado com `hey_jarvis`; botão Falar fallback)
-- [x] Roteiro Colab + `py -m ric wake-install` para «ei RIC» ([`docs/ROTEIRO-WAKE-EI-RIC.md`](docs/ROTEIRO-WAKE-EI-RIC.md))
-- [ ] Correr Colab, instalar `ric.onnx` e validar «ei RIC» no microfone
-- [ ] PIN cuidador → Telegram/música/histórias
-- [ ] Inventário físico + medições LLM reais
-- [ ] Anexo I no formulário da escola (se ainda pendente)
+- [x] Tools **gostos** (`guardar_gosto` / `listar_gostos`) + tabela SQLite
+- [x] Chatterbox testado e **descartado**; Piper é o TTS do projeto
+- [x] Wake: `ric.onnx` instalado; limitação pronúncia EN → retreinar com `ay rick`; botão Falar fallback
+- [x] Roteiro Colab ([`docs/ROTEIRO-WAKE-EI-RIC.md`](docs/ROTEIRO-WAKE-EI-RIC.md))
+- [x] Pré-projeto: objetivos específicos + 3 etapas com datas; Word `…_26-27.docx`
+- [x] Handoff Claude: `CLAUDE.md` + `docs/HANDOFF-CLAUDE.md`
+- [ ] Após Claude onboarding: apagar docs temporários de migração (`HANDOFF-CLAUDE`, `CLAUDE-SETUP-SKILLS-HOOKS`, `PROMPT-INICIO-CLAUDE`) e limpar links
+- [ ] Retreinar wake `ay rick` e validar «ei RIC» em pt-PT
+- [ ] Deploy Mint + 16 GB no NUC5i3RYH + medir tok/s
+- [ ] PIN cuidador → música/histórias → Telegram
+- [ ] Preencher 1.º relatório ([`docs/RELATORIO-1-ESQUELETO.md`](docs/RELATORIO-1-ESQUELETO.md))
 
 ---
 
 ## 14. Próximo passo
 
-1. Seguir [`docs/ROTEIRO-WAKE-EI-RIC.md`](docs/ROTEIRO-WAKE-EI-RIC.md) (Colab → `wake-install` → testar «ei RIC»)
-2. Tools P1 em falta (música/história/gosto) e PIN cuidador
-3. Atualizar fichas em `docs/metas/` quando o comportamento real mudar
-4. Relatório PAP (ética, custos, limitações, melhorias)
+1. Retreinar wake (`ay rick`) **ou** música local / relatório 1  
+2. Deploy NUC quando o hardware estiver acessível  
+3. Etapa 2 (PIN, histórias, memória) conforme `docs/PLANEAMENTO.md`  
+4. Manter `CONTEXTO-PAP.md` e `docs/codigo/` actualizados
 
 ---
 

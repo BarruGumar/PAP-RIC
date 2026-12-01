@@ -40,15 +40,22 @@ Tem de dizer **3.12.x**.
 
 ## 2. Edita só estas duas linhas
 
-Procura a célula com `TARGET_PHRASE` / `MODEL_NAME` e deixa **exactamente**:
+Procura a célula com `TARGET_PHRASE` / `MODEL_NAME`.
+
+**Importante (pronúncia):** o notebook gera clips com TTS/fonemas **em inglês**. Se puseres `"ei ric"`, o modelo aprende um som tipo «Iai / ay…» e no uso real em pt-PT («ei RIC») dispara mal. Para o português soar perto do treino, usa uma grafia **em inglês** que o Piper diga como o nosso «ei»:
 
 ```python
-TARGET_PHRASE = ["ei ric"]
+TARGET_PHRASE = ["ay rick"]
 MODEL_NAME = "ei_ric"
 ```
 
-- Frase com espaço: `"ei ric"`
-- Nome do modelo **sem** espaços: `ei_ric` (snake_case)
+Alternativas a experimentar se `"ay rick"` falhar: `"ey rick"`, `"hey rick"`.
+
+- `TARGET_PHRASE` = como o TTS inglês deve **soar** (não a ortografia portuguesa)
+- `MODEL_NAME` = nome do ficheiro **sem** espaços: `ei_ric`
+- No microfone, depois de instalar, falas **«ei RIC» em português** (o alvo é o som)
+
+Modelo actual em `ric-data/wake/ric.onnx` (treinado com `"ei ric"` em inglês): temporário; retreinar com a grafia acima quando houver Colab.
 
 ---
 
@@ -149,3 +156,5 @@ O botão **Falar** continua sempre a funcionar.
 | Caminho `/content/ei ric_output/` | `MODEL_NAME = "ei_ric"` sem espaços; recomeçar config |
 | Treino pede `.npy` em falta | Correr **Augment** antes do trainer |
 | Colab desliga | Religa com a **mesma** versão 2026.07 + GPU; células idempotentes saltam o que já está em cache |
+| Wake só com «Iai RIC» / inglês | Retreinar com `TARGET_PHRASE = ["ay rick"]` (secção 2); entretanto usa o botão **Falar** |
+| ACAV `acav_train_subset.npy` em falta | Correr células Download FMA+ACAV e Subsample ACAV **antes** do treino |

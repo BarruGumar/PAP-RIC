@@ -15,7 +15,7 @@ Análise do sistema que a etapa 1 demonstra em janeiro. O calendário geral cont
 | Aluno | Pedro Albuquerque |
 | Turma | 3-TIS |
 
-Até 23/10/2026 só se planifica. O código desta etapa começa depois dessa data.
+A planificação (Anexo I) ficou oficialmente a 06/11/2026. O código desta etapa corre até ao 1.º relatório (08/01/2027).
 
 ## 2. Situação atual
 

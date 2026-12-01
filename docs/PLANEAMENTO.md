@@ -4,9 +4,9 @@
 **Turma:** 3-TIS  
 **Orientador:** Gil Ribeiro  
 **Trabalho:** RIC — Robô Interativo Companheiro  
-**Atualizado:** 2026-11-14 (tugão medium 1.5.0 como default TTS)
+**Atualizado:** 2026-11-27 (datas de início/fim por etapa; objetivos específicos no pré-projeto)
 
-Um aluno, fora das aulas. A voz é a forma principal de uso; o ecrã mostra o rosto e só revela texto/botões quando necessário. SO alvo do protótipo: **Linux Mint XFCE**.
+Um aluno, fora das aulas. A voz é a forma principal de uso; o ecrã mostra o rosto e só revela texto/botões quando necessário. SO alvo do protótipo: **Linux Mint XFCE**. Hardware: **NUC** como caminho principal; Raspberry Pi 5 + AI HAT+ 2 como alternativa estudada (não é etapa à parte).
 
 As fichas em [`docs/metas/`](metas/README.md) dizem o que cada função é. A arquitetura (incl. detalhe ops §6) está em [`docs/ARQUITETURA.md`](ARQUITETURA.md). Este ficheiro diz **como e quando**.
 
@@ -20,28 +20,95 @@ O mesmo processo vale para cada meta, quando chegar a vez dela.
 4. O núcleo (lembretes, voz, música local, histórias guardadas, perfil) **não depende da Internet**.
 5. Registar o que ficou de fora e o que o protótipo já faz, na ficha e no [`CONTEXTO-PAP.md`](../CONTEXTO-PAP.md).
 
-## Tempo (P1-crono)
+## Calendário oficial (âncora)
 
-| Até | O que se faz |
+Fonte: COORD.007 Regulamento da PAP 2026/27 (23/11/2026). Detalhe no [`CONTEXTO-PAP.md`](../CONTEXTO-PAP.md) §12.
+
+| Etapa | De | Até | Entrega escolar |
+|---|---|---|---|
+| **1** | **07/11/2026** | 08/01/2027 | 1.º relatório intercalar + autoavaliação |
+| **2** | 09/01/2027 | 17/03/2027 | 2.º relatório intercalar + autoavaliação |
+| **3** | 18/03/2027 | 21/05/2027 | 3.º relatório intercalar + autoavaliação |
+| Final | 22/05/2027 | 18/06 + até 09/07/2027 | Relatório final + defesa (fora das 3 etapas de desenvolvimento) |
+
+Planificação (Anexo I): 06/11/2026 — a Etapa 1 **começa no dia seguinte** (07/11/2026). Aceitação pelo Conselho Pedagógico: 30/11/2026.
+
+Exactamente **3 etapas** de desenvolvimento (= 3 relatórios intercalares). Cada etapa tem **subfases** internas (1.1…, 2.1…, 3.1…). Não há 4.ª etapa de produto.
+
+---
+
+## Etapa 1 — Núcleo fiável + voz (07/11/2026 a 08/01/2027)
+
+**Objectivo:** demonstrar lembretes offline + conversa básica por voz no caminho NUC (ou pelo menos pipeline completo no PC, com deploy NUC iniciado).
+
+| Subfase | Foco | Estado (2026-11-26) |
+|---|---|---|
+| **1.1** | Lembretes + API `:8787` + UI kiosk (rosto, Já fiz / Adiar) | Em grande parte feito (PC) |
+| **1.2** | Voz: STT Whisper + TTS Piper + LLM `qwen2.5:3b` + tools básicos de lembrete | Em grande parte feito (PC) |
+| **1.3** | Wake-word contínuo; alvo «ei RIC» (`ric.onnx`); botão fallback | Parcial (`hey_jarvis` temporário) |
+| **1.4** | Deploy no **NUC** (Mint XFCE, 16 GB, kiosk, medir latência) | Por fazer |
+| **1.5** | 1.º relatório + autoavaliação (o que funciona / limites / hardware) | Por fazer |
+
+**Must da etapa 1:** lembretes sem LLM; um turno voz completo; tools criar/listar lembrete não médico.
+
+**Nota:** [`PLANEAMENTO-ETAPA-1.md`](PLANEAMENTO-ETAPA-1.md) ainda descreve o legado; prevalece este ficheiro e a arquitetura de 2026-10-25.
+
+---
+
+## Etapa 2 — Companhia e cuidador (09/01/2027 a 17/03/2027)
+
+| Subfase | Foco | Estado (2026-11-26) |
+|---|---|---|
+| **2.1** | Música local (pastas + `catalogo.json` + player) | Por fazer |
+| **2.2** | Histórias (txt/meta ± áudio + TTS) | Por fazer |
+| **2.3** | Memória/gostos (80 msgs + resumo + perfil mínimo) | Por fazer |
+| **2.4** | Modo cuidador PIN + medicação/críticos só cuidador | Por fazer |
+| **2.5** | 2.º relatório + autoavaliação | Por fazer |
+
+**Must da etapa 2:** música + histórias locais + memória mínima + PIN cuidador estáveis.
+
+**Stretch nesta etapa (só se 2.1–2.4 estáveis):** não abrir agenda/meteo ainda — isso fica na etapa 3.
+
+---
+
+## Etapa 3 — Avisos, polish e fecho técnico (18/03/2027 a 21/05/2027)
+
+| Subfase | Foco | Estado (2026-11-26) |
+|---|---|---|
+| **3.1** | Telegram D1+D3 (falha de crítico) via `notify` | Por fazer |
+| **3.2** | Polish voz/rosto/kiosk/tactile + testes do guião de demo | Por fazer |
+| **3.3** | Docs, ética, limites; corpo mínimo físico se ainda pendente | Por fazer |
+| **3.4** | Stretch se sobrar: agenda, livros, meteo, história LLM, barge-in duck | Opcional |
+| **3.5** | 3.º relatório + autoavaliação | Por fazer |
+
+**Must da etapa 3:** aviso Telegram em falha de crítico; polish + testes do guião; docs/ética alinhados ao protótipo real.
+
+---
+
+## Depois das 3 etapas (fecho escolar)
+
+Não é 4.ª fase de produto — só calendário de entrega:
+
+| Até | O quê |
 |---|---|
-| 23/10/2026 | Planificação (Anexo I). Datas escolares provisórias — ver contexto |
-| 08/01/2027 (etapa 1) | **Reescrita** + **Mint XFCE** no PC do RIC (quando possível) + 1.ª fatia **lembretes+API `:8787`+UI** → depois estados/rosto + wake-word + Whisper/Piper + Ollama tools básicos. Ver [`PLANEAMENTO-ETAPA-1.md`](PLANEAMENTO-ETAPA-1.md) (ainda descreve o legado; prevalece este P1-crono) |
-| 26/03/2027 (etapa 2) | Música (pastas + `catalogo.json`) + histórias (txt/meta ± áudio) + gostos/memória (80+resumo) + cuidador PIN (hash + bloqueio + sessão) + medicação só cuidador |
-| 21/05/2027 (etapa 3) | Telegram D1+D3 (conteúdo mínimo) + polish voz/rosto/kiosk + testes + docs/ética. **Stretch se sobrar:** agenda, livros, meteo, história LLM, duck barge-in |
-| 18/06/2027 | Relatório final |
-| 09/07/2027 | Defesa |
+| 18/06/2027 | Relatório final e entrega do trabalho |
+| até 09/07/2027 | Apresentação e defesa perante o júri |
 
-### Must / stretch / fora (resumo)
+---
+
+## Must / stretch / fora (resumo)
 
 Ver tabela completa em [`ARQUITETURA.md`](ARQUITETURA.md) secção 3.
 
 - **Must:** companheiro por voz (rosto, wake-word, STT/TTS), lembretes, música, histórias locais, memória mínima, cuidador local, aviso Telegram em falha de crítico.
-- **Stretch:** agenda rica, livros, meteo, história LLM.
+- **Stretch:** agenda rica, livros, meteo, história LLM, barge-in duck.
 - **Fora desta PAP:** BackOffice, notícias completas, locomoção, diagnóstico; canal de comunicação próprio = visão do projeto final (módulo `notify` preparado para trocar a implementação).
 
-### O que fica de fora do calendário obrigatório
+BackOffice e canal próprio de monitorização remota **não** entram nestas etapas como produto. O Telegram na PAP é o aviso mínimo de falha crítica; a arquitetura isola `notify` para substituir depois.
 
-O BackOffice e o canal próprio de monitorização remota **não** entram nestas etapas como produto. O Telegram na PAP é o aviso mínimo de falha crítica; a arquitetura isola `notify` para substituir depois.
+**Hardware:** NUC = caminho principal de desenvolvimento e demo. Pi + AI HAT+ 2 = alternativa estudada (custo, desempenho, esforço); não abre etapa extra.
+
+---
 
 ## Estrutura do trabalho
 
@@ -57,7 +124,9 @@ O BackOffice e o canal próprio de monitorização remota **não** entram nestas
 
 1. API + SQLite lembretes + UI mínima  
 2. Voz (wake → STT → LLM → TTS)  
-3. Telegram / música / histórias  
+3. Deploy NUC  
+4. Música / histórias / memória / PIN  
+5. Telegram / polish  
 
 Ver [`ARQUITETURA.md`](ARQUITETURA.md) §6.11.
 
@@ -72,4 +141,4 @@ Ver [`ARQUITETURA.md`](ARQUITETURA.md) §6.11.
 ### Fatia voz wake→STT→LLM (estado)
 
 - Feito: botão **Falar**, Whisper STT, `VoiceSession`, API `/voice/*`, Ollama `qwen2.5:3b` + tools ler/criar/apagar lembretes não médicos, resposta em Piper; Chatterbox descartado; listagem só activos; diário reagenda ao confirmar; watchdog com `lag=`/`tts=` e TTS fora do lock; **wake contínuo** openWakeWord + `sounddevice` (modelo temporário `hey_jarvis`; UI grava em `wake_detected`).
-- Em falta: correr Colab e instalar `ric.onnx` («ei RIC» — roteiro em `docs/ROTEIRO-WAKE-EI-RIC.md`); mais tools P1 (música/história/gosto); cuidador PIN.
+- Em falta: correr Colab e instalar `ric.onnx` («ei RIC» — roteiro em `docs/ROTEIRO-WAKE-EI-RIC.md`); deploy NUC (1.4); mais tools P1 (música/história/gosto); cuidador PIN.

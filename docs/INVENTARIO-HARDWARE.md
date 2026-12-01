@@ -1,63 +1,72 @@
 # Inventário de hardware — RIC (PAP)
 
-**Atualizado:** 2026-11-20  
-**Princípio:** reaproveitar primeiro; só comprar se o reaproveitado não cumprir o requisito.
+**Atualizado:** 2026-11-25  
+**Princípio:** reaproveitar primeiro; só comprar se o reaproveitado não cumprir o requisito.  
+**Debate completo + plano de arquitectura Via B:** [`estudos/COMPARACAO-NUC-VS-PI-ARQUITETURA.md`](estudos/COMPARACAO-NUC-VS-PI-ARQUITETURA.md).
 
-## Decisão (fechada)
+## Decisão (em aberto — pré-projeto)
 
-**Cérebro oficial:** Intel **NUC5i3RYH** (Core i3-5010U), reaproveitado, a expandir até **16 GB** DDR3L.  
-**Reserva:** Intel **NUC DN2820FYK** (Celeron N2820) — peças / emergência; **não** é o cérebro da demo.  
-**UI:** ecrã **tactile** no mesmo NUC (HDMI/DP + USB), `http://127.0.0.1:8787`. Sem tablet à parte.  
-**Áudio:** microfone + colunas separados (emprestar ou comprar).  
-**Corpo mínimo:** estrutura parada tipo gato (cabeça = ecrã; sem locomoção/braços). Ver [`estudos/VISUAL-E-CORPO.md`](estudos/VISUAL-E-CORPO.md).  
-**Orçamento:** [`ORCAMENTO.md`](ORCAMENTO.md).
+Ainda se avaliam **dois caminhos** para o cérebro. A escolha final fica documentada aqui e no orçamento quando fechar.
+
+| Via | Cérebro | Estado |
+|---|---|---|
+| **A — NUC** | Intel **NUC5i3RYH** (i3-5010U) → 16 GB DDR3L | Candidato; já possui; prototipagem actual |
+| **B — Raspberry Pi** | **Pi 5 (8 GB) + AI HAT+ 2** (Hailo-10H) | Candidato; recomendação dos professores; estudo em [`estudos/RASPBERRY-PI-AI-HAT.md`](estudos/RASPBERRY-PI-AI-HAT.md) |
+
+**Reserva (não é cérebro da demo):** NUC **DN2820FYK** (Celeron N2820) — insuficiente para LLM + STT juntos.  
+**UI (ambas as vias):** ecrã **tactile** (HDMI/DP ou HDMI + USB toque) no mesmo equipamento, `http://127.0.0.1:8787`. Sem tablet à parte.  
+**Áudio:** microfone + colunas (emprestar ou comprar).  
+**Corpo mínimo:** estrutura parada tipo gato (cabeça = ecrã). Ver [`estudos/VISUAL-E-CORPO.md`](estudos/VISUAL-E-CORPO.md).  
+**Orçamento:** [`ORCAMENTO.md`](ORCAMENTO.md) (cenários A e B).
+
+Critérios para fechar: latência da LLM na demo, tools de lembrete, custo, reaproveitamento, esforço de integração (Ollama vs hailo-ollama / SO).
 
 ---
 
 ## Componentes principais
 
-| # | Componente | Origem | Estado | Função no RIC | Compra? | Justificação |
+| # | Componente | Origem | Estado | Função no RIC | Compra? | Notas |
 |---|---|---|---|---|---|---|
-| 1 | **Intel NUC5i3RYH** (i3-5010U) | Já possui (reaproveitado) | Escolhido; RAM a expandir a 16 GB | Cérebro: SO, SQLite, voz, Ollama, UI server | Não (máquina) / Sim (RAM) | Único dos dois NUCs que aguenta MVP completo |
-| 2 | Intel NUC DN2820FYK (Celeron N2820) | Já possui | Reserva | Não usado como cérebro | Não | CPU/RAM insuficientes para LLM + STT juntos |
-| 3 | RAM 2×8 GB DDR3L-1600 1,35 V SO-DIMM | A adquirir | Planeado | Dual-channel 16 GB no NUC5i3RYH | Sim | Sem 16 GB, Qwen 3B + Whisper apertam |
-| 4 | SSD (M.2 ou 2,5") | Verificar no NUC | A confirmar | Sistema + modelos | Só se faltar | SSD evita lentidão de HDD |
-| 5 | Ecrã tactile HDMI/DP | Emprestar ou comprar usado | Pendente | Rosto kiosk + toque | Talvez | Cabeça do corpo mínimo |
-| 6 | Microfone USB / jack | Emprestar ou comprar | Pendente | STT (faster-whisper) | Talvez | Separado do NUC |
-| 7 | Colunas / altifalante | Emprestar ou comprar | Pendente | TTS Piper + alertas + música | Talvez | Separado do NUC |
-| 8 | Raspberry Pi 5 + AI HAT | — | Fora | — | Não | Modelos prontos ≤1,5B; 3B não corre bem |
-| 9 | Arduino | — | Fora desta PAP | Locomoção | Não | Fora de âmbito |
+| 1 | **Intel NUC5i3RYH** (i3-5010U) | Já possui | **Via A** — a avaliar | Cérebro: SO, SQLite, voz, Ollama, UI | Não (máquina) / Sim (RAM) | Já corre `qwen2.5:3b` + tools no protótipo |
+| 2 | Intel NUC DN2820FYK (Celeron) | Já possui | Reserva | Não é cérebro | Não | CPU/RAM insuficientes |
+| 3 | RAM 2×8 GB DDR3L-1600 1,35 V | A adquirir se Via A | Planeado | 16 GB no NUC5i3RYH | Sim (Via A) | Sem 16 GB, 3B + Whisper apertam |
+| 4 | SSD (M.2 ou 2,5") | Verificar no NUC | A confirmar | Sistema + modelos | Só se faltar | Via A |
+| 5 | **Raspberry Pi 5 8 GB** | A adquirir se Via B | **Via B** — a avaliar | Cérebro anfitrião | Sim (Via B) | ~198 € (Mauser, nov 2026) |
+| 6 | **AI HAT+ 2** (Hailo-10H) | A adquirir se Via B | **Via B** — a avaliar | Acelerador LLM/VLM | Sim (Via B) | ~244 €; modelos HEF ~1–1,5B típicos |
+| 7 | AI HAT+ 13/26 TOPS (Hailo-8/8L) | — | Não preferido | Visão, não LLM GGUF | Não | Não resolve conversa do RIC |
+| 8 | Ecrã tactile | Emprestar ou comprar | Pendente | Rosto kiosk + toque | Talvez | Cabeça do corpo; NUC = Mini-HDMI/Mini-DP + USB |
+| 9 | Microfone USB / jack | Emprestar ou comprar | Pendente | STT | Talvez | |
+| 10 | Colunas / altifalante | Emprestar ou comprar | Pendente | TTS + alertas + música | Talvez | |
+| 11 | Arduino | — | Fora desta PAP | Locomoção | Não | Fora de âmbito |
 
 ## Meta de reaproveitamento
 
 - Objetivo: ≥ 50% dos componentes principais reutilizados.
-- Contagem atual (núcleo): NUC + (ecrã/mic/colunas se emprestados) → maioria reaproveitada; compra típica = RAM (± ecrã/áudio se não houver empréstimo).
+- **Via A** favorece reaproveitamento (NUC já existe).  
+- **Via B** é compra nova (~500 € só o cérebro); só se desempenho/escola o justificarem.
 
 ---
 
-## Comparação dos dois NUCs (2026-11-20)
+## Comparação resumida (candidatos)
 
-Assumindo RAM no máximo (16 GB no i3, 8 GB no Celeron) + SSD + Linux Mint XFCE.
+| Critério | Via A — NUC5i3 + 16 GB | Via B — Pi 5 + AI HAT+ 2 |
+|---|---|---|
+| Custo cérebro | ~35–50 € (RAM) | ~490–550 € (+ acessórios) |
+| LLM | `qwen2.5:3b` Ollama (já testado) | Sobretudo **1–1,5B** HEF (~7–9 tok/s) |
+| Tools lembretes | Já no protótipo | Revalidar (hailo-ollama) |
+| SO previsto | Linux Mint XFCE | Raspberry Pi OS (stack Hailo) |
+| Reaproveitamento | Alto | Baixo (compra) |
+| Estudo detalhado | Este inventário + orçamento | [`estudos/RASPBERRY-PI-AI-HAT.md`](estudos/RASPBERRY-PI-AI-HAT.md) |
+
+### Os dois NUCs (referência)
 
 | Função RIC | NUC5i3RYH (i3) | DN2820FYK (Celeron) |
 |---|---|---|
-| Kiosk + rosto (IDLE/OPEN/ALERT) | Sim | Sim |
-| Lembretes offline (sem LLM) | Sim | Sim |
-| Memória SQLite | Sim | Sim |
-| TTS Piper tugão | Sim | Sim (mais lento) |
-| STT faster-whisper | `tiny`/`base` ok; `small` lento | Só `tiny`, frágil |
-| Wake-word | Sim | Apertado com o resto |
-| LLM `qwen2.5:1.5b` | Sim | Limite / muito lento |
-| LLM `qwen2.5:3b` (alvo) | Sim, **devagar** | Quase inviável com voz |
-| AMALIA-9B | Stretch | Não |
-| Música / histórias locais | Sim | Sim |
+| Lembretes offline | Sim | Sim |
+| LLM `qwen2.5:3b` + voz | Sim (devagar) | Quase inviável |
 | Demo júri = lembretes | Sim | Sim |
-| Demo companheiro por voz | Sim (com paciência) | Não realista |
 
-**Conclusão:** o pré-projeto e a defesa usam o **NUC5i3RYH**. O DN2820FYK não sustenta o MVP completo (voz PT + lembretes + memória + conversa local).
+### Limitações honestas
 
-### Limitações honestas (i3-5010U)
-
-- CPU de 2015: respostas do LLM em CPU podem levar vários segundos a dezenas de segundos.
-- STT offline continua a parte mais frágil.
-- Lembretes **não** dependem da LLM nem da Internet — a função única do júri mantém-se fiável.
+- **NUC i3 (2015):** LLM em CPU pode ser lento; STT continua frágil; lembretes não dependem da LLM.  
+- **Pi + HAT+ 2:** custo alto; modelo tipicamente mais pequeno; mudança de stack; AI HAT+ “clássico” (26 TOPS) **não** substitui o LLM.

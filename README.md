@@ -78,18 +78,18 @@ Detalhe: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md)
 
 ## Hardware
 
-| Papel | Escolha |
-|---|---|
-| Cérebro | Intel **NUC5i3RYH** (Core i3-5010U), expansão a **16 GB** DDR3L |
-| Reserva | NUC DN2820FYK (Celeron) — só emergência; não sustenta LLM + STT juntos |
-| UI | Ecrã **tactile** no mesmo NUC (HDMI/DP + USB) |
-| Áudio | Microfone e colunas (emprestar ou comprar) |
-| SO alvo | **Linux Mint XFCE** (`ric.service` + kiosk) |
-| Corpo | Estrutura **parada** tipo gato (cabeça = ecrã) |
+Cérebro **em avaliação** (pré-projeto):
 
-Inventário e comparação: [`docs/INVENTARIO-HARDWARE.md`](docs/INVENTARIO-HARDWARE.md) · Orçamento: [`docs/ORCAMENTO.md`](docs/ORCAMENTO.md)
+| Via | Cérebro | SO previsto |
+|---|---|---|
+| **A** | Intel **NUC5i3RYH** → 16 GB (já possui) | Linux Mint XFCE |
+| **B** | **Pi 5 8 GB + AI HAT+ 2** | Raspberry Pi OS |
 
-Windows pode servir para desenvolver; a máquina da demo é Linux Mint no NUC.
+Reserva: NUC DN2820FYK (não é demo). UI: ecrã tactile no mesmo equipamento. Áudio: mic + colunas. Corpo: estrutura parada tipo gato.
+
+Inventário: [`docs/INVENTARIO-HARDWARE.md`](docs/INVENTARIO-HARDWARE.md) · Orçamento A/B: [`docs/ORCAMENTO.md`](docs/ORCAMENTO.md) · Estudo Pi: [`docs/estudos/RASPBERRY-PI-AI-HAT.md`](docs/estudos/RASPBERRY-PI-AI-HAT.md)
+
+Windows pode servir para desenvolver; a demo corre no Linux da via escolhida.
 
 ---
 
@@ -190,11 +190,11 @@ py -m pytest tests/ -v
 
 ## Estado e próximos passos
 
-**Feito:** arquitetura, 1.ª fatia lembretes/API/UI, Piper, Whisper, Ollama na conversa, wake contínuo (modelo temporário), hardware fechado (NUC i3).
+**Feito:** arquitetura, 1.ª fatia lembretes/API/UI, Piper, Whisper, Ollama na conversa, wake contínuo (modelo temporário); estudo NUC vs Pi+AI HAT (cérebro ainda em avaliação).
 
-**A seguir:** treinar e instalar «ei RIC»; validar Mint XFCE + tactile no NUC; PIN cuidador; música/histórias; polish para defesa.
+**A seguir:** fechar Via A ou B no pré-projeto; treinar «ei RIC»; validar tactile; PIN cuidador; música/histórias; polish para defesa.
 
-Calendário provisório e etapas: [`docs/PLANEAMENTO.md`](docs/PLANEAMENTO.md).
+Calendário oficial 2026/27 e etapas: [`docs/PLANEAMENTO.md`](docs/PLANEAMENTO.md).
 
 ---
 

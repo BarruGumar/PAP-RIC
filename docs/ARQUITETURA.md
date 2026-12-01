@@ -26,8 +26,8 @@ O código legado em `ric/` será **arquivado** (`archive/legacy/`) e o sistema *
 |---|---|
 | Interação | **Voz primeiro**; ecrã = rosto/estados; texto e botões só quando necessário |
 | Ativação | Frase **«ei RIC»** + janela de comando; botão como fallback |
-| Hardware | **Intel NUC5i3RYH** (i3, →16 GB RAM) + **ecrã tactile** (HDMI/DP + USB) no mesmo NUC + microfone/colunas; DN2820FYK só reserva |
-| SO alvo (demo / protótipo) | **Linux Mint XFCE** |
+| Hardware | **Em avaliação:** Via A **NUC5i3RYH** (→16 GB) **ou** Via B **Pi 5 + AI HAT+ 2**; ecrã tactile + mic/colunas no mesmo equipamento; DN2820FYK só reserva |
+| SO alvo (demo / protótipo) | Via A: **Linux Mint XFCE**; Via B: **Raspberry Pi OS** (stack Hailo) |
 | SO de desenvolvimento | Windows (ou outro) **opcional** no PC de trabalho do aluno; o código deve correr no Linux do RIC |
 | Ligação rosto ↔ cérebro | Browser kiosk em `http://127.0.0.1:8787` — **sem Internet e sem Wi‑Fi no núcleo** |
 | Rede | Offline-first: núcleo local; Internet só para funções **opcionais** acordadas |
@@ -265,14 +265,17 @@ Alinhado ao P1-crono: fiabilidade → companhia → extras.
 
 ## 7. Cronograma técnico (P1-crono)
 
-| Etapa | Até | Foco |
-|---|---|---|
-| 1 | 08/01/2027 | Arquitetura nova + Mint XFCE no PC do RIC (quando possível) + estados + rosto + wake-word + STT/TTS + lembretes fiáveis + Ollama tools básicos |
-| 2 | 26/03/2027 | Música (`catalogo.json`) + histórias (txt/meta ± áudio) + perfil/gostos/memória + modo cuidador PIN + medicação só cuidador |
-| 3 | 21/05/2027 | Notificador Telegram (D1+D3) + polish voz/rosto + testes + docs/ética; stretch se sobrar |
-| Final | 18/06–09/07/2027 | Relatório e defesa |
+Exactamente **3 etapas** de desenvolvimento, cada uma com subfases. **NUC** = caminho principal; Pi + AI HAT+ 2 = alternativa estudada (não abre etapa extra).
 
-Detalhe de calendário escolar: [`PLANEAMENTO.md`](PLANEAMENTO.md).
+| Etapa | De | Até | Subfases | Foco |
+|---|---|---|---|---|
+| **1** | **07/11/2026** | 08/01/2027 | 1.1–1.5 | Lembretes + API/UI → voz (Whisper/Piper/Ollama) → wake «ei RIC» → deploy NUC (Mint XFCE) → 1.º relatório |
+| **2** | 09/01/2027 | 17/03/2027 | 2.1–2.5 | Música (`catalogo.json`) + histórias + memória/gostos + PIN cuidador (meds só cuidador) → 2.º relatório |
+| **3** | 18/03/2027 | 21/05/2027 | 3.1–3.5 | Telegram D1+D3 + polish/testes + docs/ética; stretch se sobrar (agenda, livros, meteo…) → 3.º relatório |
+| Final | 22/05/2027 | 18/06–09/07/2027 | — | Relatório e defesa (fora das 3 etapas de produto) |
+
+**Estado (2026-11-26):** 1.1–1.2 em grande parte feitos no PC; 1.3 parcial; 1.4+ por fazer.  
+Detalhe de calendário e subfases: [`PLANEAMENTO.md`](PLANEAMENTO.md).
 
 ---
 
