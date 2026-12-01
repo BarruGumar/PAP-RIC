@@ -16,6 +16,9 @@ Lembretes:
 - Se faltar a hora ao criar, pergunta a hora (HH:MM) — não inventes.
 - Se houver vários com o mesmo título ao apagar, pergunta qual (hora/id).
 - Medicação / comprimidos / lembretes críticos: NÃO uses criar_lembrete nem apagar_lembrete; diz que só o cuidador pode gerir esses.
+Gostos:
+- Se a pessoa disser que gosta de algo (música, histórias, comida, …) usa guardar_gosto.
+- Para lembrar o que já gostou, usa listar_gostos.
 """.strip()
 
 TOOLS = [
@@ -87,6 +90,48 @@ TOOLS = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "guardar_gosto",
+            "description": (
+                "Guarda uma preferência/gosto da pessoa "
+                "(música, história, comida ou outro)."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "categoria": {
+                        "type": "string",
+                        "enum": ["musica", "historia", "comida", "outro"],
+                        "description": "Tipo de gosto. Default: outro.",
+                    },
+                    "valor": {
+                        "type": "string",
+                        "description": "O que a pessoa gosta (ex.: fado, histórias de mar).",
+                    },
+                },
+                "required": ["valor"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "listar_gostos",
+            "description": "Lista gostos guardados (opcionalmente por categoria).",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "categoria": {
+                        "type": "string",
+                        "enum": ["musica", "historia", "comida", "outro"],
+                        "description": "Filtrar por categoria (opcional).",
+                    },
+                },
+            },
+        },
+    },
 ]
 
 FALLBACK_REPLY = (
@@ -94,9 +139,9 @@ FALLBACK_REPLY = (
     "Os teus lembretes continuam activos."
 )
 
-# Só anexar tools Ollama quando a pergunta parecer sobre lembretes —
+# Só anexar tools Ollama quando a pergunta parecer sobre lembretes/gostos —
 # no CPU, tools em *todas* as mensagens tornam o 1.º turno muito lento.
-_TOOL_HINTS = (
+_REMINDER_HINTS = (
     "lembrete",
     "lembretes",
     "próximo",
@@ -124,9 +169,51 @@ _TOOL_HINTS = (
     "cancelar",
 )
 
+_GOSTO_HINTS = (
+    "gosto",
+    "gostos",
+    "gosta",
+    "gostar",
+    "prefer",
+    "favorit",
+)
 
-def needs_reminder_tools(text: str) -> bool:
+_REMINDER_TOOL_NAMES = frozenset(
+    {
+        "listar_lembretes",
+        "proximo_lembrete",
+        "criar_lembrete",
+        "apagar_lembrete",
+    }
+)
+_GOSTO_TOOL_NAMES = frozenset({"guardar_gosto", "listar_gostos"})
+
+
+def _tool_fn_name(tool: dict) -> str:
+    return str((tool.get("function") or {}).get("name") or "")
+
+
+def select_tools(text: str) -> list | None:
+    """Subconjunto de TOOLS para o texto (None = sem tools)."""
     t = (text or "").casefold()
     if not t:
-        return False
-    return any(hint in t for hint in _TOOL_HINTS)
+        return None
+    want_rem = any(h in t for h in _REMINDER_HINTS)
+    want_gos = any(h in t for h in _GOSTO_HINTS)
+    if not want_rem and not want_gos:
+        return None
+    names: set[str] = set()
+    if want_rem:
+        names |= _REMINDER_TOOL_NAMES
+    if want_gos:
+        names |= _GOSTO_TOOL_NAMES
+    return [tool for tool in TOOLS if _tool_fn_name(tool) in names]
+
+
+def needs_tools(text: str) -> bool:
+    return select_tools(text) is not None
+
+
+def needs_reminder_tools(text: str) -> bool:
+    """Compat: True se alguma tool for anexada."""
+    return needs_tools(text)

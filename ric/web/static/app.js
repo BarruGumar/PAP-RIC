@@ -501,6 +501,9 @@
 
   const armControlsIdle = () => {
     window.clearTimeout(controlsTimer)
+    controlsTimer = null
+    const createPanel = document.getElementById("create-panel")
+    if (createPanel && !createPanel.hidden) return
     controlsTimer = window.setTimeout(closeControls, CONTROLS_IDLE_MS)
   }
 
@@ -511,15 +514,30 @@
     armControlsIdle()
   }
 
+  const setAlertBackdropInert = (on) => {
+    for (const el of appEl.querySelectorAll(
+      ".top, .face-wrap, #controls, .debug-toggle, .debug-hud",
+    )) {
+      if (on) el.setAttribute("inert", "")
+      else el.removeAttribute("inert")
+    }
+  }
+
   const showAlert = (reminder) => {
     activeAlertId = reminder.id
     alertTitle.textContent = reminder.titulo
     const alertTime = document.getElementById("alert-time")
     if (alertTime) alertTime.textContent = reminder.hora || ""
+    const alertMsg = document.getElementById("alert-msg")
+    if (alertMsg) alertMsg.textContent = ""
     alertPanel.classList.remove("hidden")
     appEl.classList.add("is-alert")
+    setAlertBackdropInert(true)
     closeControls()
     setFace("alert")
+    window.requestAnimationFrame(() => {
+      btnConfirm.focus()
+    })
   }
 
   const hideAlert = () => {
@@ -527,6 +545,7 @@
     stopAlertAudio()
     alertPanel.classList.add("hidden")
     appEl.classList.remove("is-alert")
+    setAlertBackdropInert(false)
     closeControls()
     setFace("idle")
   }
@@ -559,7 +578,11 @@
         return
       }
       if (msg.type === "wake_detected") {
-        if (!recording && !activeAlertId) {
+        const createOpen = (() => {
+          const panel = document.getElementById("create-panel")
+          return Boolean(panel && !panel.hidden)
+        })()
+        if (!recording && !activeAlertId && !createOpen) {
           startRecording({ fromWake: true })
         }
       }
@@ -744,7 +767,7 @@
   const resetTalkButton = () => {
     btnTalk.classList.remove("recording")
     btnTalk.textContent = "Falar"
-    btnTalk.setAttribute("aria-label", "Carregar para falar")
+    btnTalk.setAttribute("aria-label", "Falar")
   }
 
   const finishRecording = async () => {
@@ -945,17 +968,19 @@
 
   btnConfirm.addEventListener("click", async () => {
     if (!activeAlertId) return
+    const alertMsg = document.getElementById("alert-msg")
     try {
       await api(`/api/v1/reminders/${activeAlertId}/confirm`, { method: "POST", body: "{}" })
       hideAlert()
       await refreshNext()
     } catch (err) {
-      formMsg.textContent = err.message
+      if (alertMsg) alertMsg.textContent = err.message || "Erro. Tenta outra vez."
     }
   })
 
   btnSnooze.addEventListener("click", async () => {
     if (!activeAlertId) return
+    const alertMsg = document.getElementById("alert-msg")
     try {
       await api(`/api/v1/reminders/${activeAlertId}/snooze`, {
         method: "POST",
@@ -964,7 +989,7 @@
       hideAlert()
       await refreshNext()
     } catch (err) {
-      formMsg.textContent = err.message
+      if (alertMsg) alertMsg.textContent = err.message || "Erro. Tenta outra vez."
     }
   })
 
@@ -1001,7 +1026,12 @@
   document.getElementById("btn-add").addEventListener("click", () => {
     const panel = document.getElementById("create-panel")
     panel.hidden = !panel.hidden
-    if (!panel.hidden) document.getElementById("input-titulo").focus()
+    if (!panel.hidden) {
+      window.clearTimeout(controlsTimer)
+      controlsTimer = null
+      document.getElementById("input-titulo").focus()
+      return
+    }
     armControlsIdle()
   })
 

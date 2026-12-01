@@ -6,7 +6,8 @@ from pathlib import Path
 
 from ric.config import Settings
 from ric.db.connection import Database
-from ric.llm.prompt import needs_reminder_tools
+from ric.db.gostos import GostosStore
+from ric.llm.prompt import needs_reminder_tools, needs_tools, select_tools
 from ric.llm.service import LlmService
 from ric.reminders.service import ReminderService
 
@@ -16,6 +17,13 @@ def _reminders(tmp_path: Path) -> ReminderService:
     db = Database(settings.db_path)
     db.init_schema()
     return ReminderService(db, settings)
+
+
+def _gostos(tmp_path: Path) -> GostosStore:
+    settings = Settings(data_dir=tmp_path)
+    db = Database(settings.db_path)
+    db.init_schema()
+    return GostosStore(db)
 
 
 def test_chat_returns_model_text() -> None:
@@ -289,6 +297,90 @@ def test_needs_reminder_tools_hints() -> None:
     assert needs_reminder_tools("Lembra-me de passear às 17:00") is True
     assert needs_reminder_tools("Apaga o lembrete da água") is True
     assert needs_reminder_tools("Olá Ric") is False
+    assert needs_tools("Gosto de fado") is True
+    assert needs_tools("Quais são os meus gostos?") is True
+    gosto_only = select_tools("Gosto de fado") or []
+    names = {(t.get("function") or {}).get("name") for t in gosto_only}
+    assert "guardar_gosto" in names
+    assert "criar_lembrete" not in names
+
+
+def test_guardar_gosto_tool(tmp_path: Path) -> None:
+    store = _gostos(tmp_path)
+    payloads: list[str] = []
+
+    def chat_fn(messages, tools):
+        assert tools is not None
+        user_turns = [m for m in messages if m.get("role") == "tool"]
+        if not user_turns:
+            return {
+                "message": {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [
+                        {
+                            "id": "1",
+                            "type": "function",
+                            "function": {
+                                "name": "guardar_gosto",
+                                "arguments": {
+                                    "categoria": "musica",
+                                    "valor": "fado",
+                                },
+                            },
+                        }
+                    ],
+                }
+            }
+        payloads.append(user_turns[0].get("content") or "")
+        return {
+            "message": {
+                "role": "assistant",
+                "content": "Fixe, guardei que gostas de fado.",
+            }
+        }
+
+    llm = LlmService(reminders=None, gostos=store, chat_fn=chat_fn)
+    reply = llm.chat("Gosto de fado")
+    assert "fado" in reply.lower()
+    assert "ok" in payloads[0]
+    listed = store.listar("musica")
+    assert len(listed) == 1
+    assert listed[0].valor == "fado"
+
+
+def test_listar_gostos_tool(tmp_path: Path) -> None:
+    store = _gostos(tmp_path)
+    store.add(categoria="musica", valor="jazz")
+
+    def chat_fn(messages, tools):
+        user_turns = [m for m in messages if m.get("role") == "tool"]
+        if not user_turns:
+            return {
+                "message": {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [
+                        {
+                            "id": "1",
+                            "type": "function",
+                            "function": {"name": "listar_gostos", "arguments": {}},
+                        }
+                    ],
+                }
+            }
+        body = user_turns[0].get("content") or ""
+        assert "jazz" in body
+        return {
+            "message": {
+                "role": "assistant",
+                "content": "Lembro-me: gostas de jazz.",
+            }
+        }
+
+    llm = LlmService(reminders=None, gostos=store, chat_fn=chat_fn)
+    reply = llm.chat("Quais são os meus gostos?")
+    assert "jazz" in reply.lower()
 
 
 def test_unavailable_returns_fallback() -> None:

@@ -31,6 +31,13 @@ CREATE TABLE IF NOT EXISTS perfil (
     valor TEXT NOT NULL,
     atualizado_em TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS gostos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    categoria TEXT NOT NULL,
+    valor TEXT NOT NULL,
+    criado_em TEXT NOT NULL
+);
 """
 
 

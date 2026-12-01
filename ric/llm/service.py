@@ -7,11 +7,12 @@ import re
 from typing import Any, Callable
 
 from ric.llm.client import OllamaError, ollama_alive, ollama_chat
+from ric.db.gostos import GostosStore
 from ric.llm.prompt import (
     FALLBACK_REPLY,
     SYSTEM_PROMPT,
     TOOLS,
-    needs_reminder_tools,
+    select_tools,
 )
 from ric.reminders.service import ReminderPermissionError, ReminderService
 
@@ -57,6 +58,7 @@ class LlmService:
         self,
         *,
         reminders: ReminderService | None,
+        gostos: GostosStore | None = None,
         base_url: str = "http://127.0.0.1:11434",
         model: str = "qwen2.5:3b",
         timeout: float = 90.0,
@@ -66,6 +68,7 @@ class LlmService:
         on_reminders_changed: RemindersChangedFn | None = None,
     ) -> None:
         self.reminders = reminders
+        self.gostos = gostos
         self.base_url = base_url
         self.model = model
         self.timeout = timeout
@@ -130,7 +133,7 @@ class LlmService:
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": text},
         ]
-        tools = TOOLS if needs_reminder_tools(text) else None
+        tools = select_tools(text)
         try:
             for _ in range(self.max_tool_rounds):
                 raw = self._call_chat(messages, tools)
@@ -193,6 +196,10 @@ class LlmService:
             return self._tool_criar(args)
         if name == "apagar_lembrete":
             return self._tool_apagar(args)
+        if name == "guardar_gosto":
+            return self._tool_guardar_gosto(args)
+        if name == "listar_gostos":
+            return self._tool_listar_gostos(args)
         return json.dumps({"erro": f"Ferramenta desconhecida: {name}"}, ensure_ascii=False)
 
     def _tool_listar(self) -> str:
@@ -354,6 +361,48 @@ class LlmService:
                 _log(f"on_reminders_changed falhou: {exc}")
         _log(f"lembrete apagado via voz: #{item.id} {item.titulo!r}")
         return json.dumps(payload, ensure_ascii=False)
+
+    def _tool_guardar_gosto(self, args: dict[str, Any]) -> str:
+        if self.gostos is None:
+            return json.dumps(
+                {"erro": "Serviço de gostos indisponível."},
+                ensure_ascii=False,
+            )
+        valor = str(args.get("valor") or "").strip()
+        if not valor:
+            return json.dumps({"erro": "Falta o valor do gosto."}, ensure_ascii=False)
+        categoria = str(args.get("categoria") or "outro")
+        try:
+            g = self.gostos.add(categoria=categoria, valor=valor)
+        except ValueError as exc:
+            return json.dumps({"erro": str(exc)}, ensure_ascii=False)
+        _log(f"gosto guardado: {g.categoria}={g.valor!r}")
+        return json.dumps(
+            {
+                "ok": True,
+                "gosto": {
+                    "id": g.id,
+                    "categoria": g.categoria,
+                    "valor": g.valor,
+                },
+            },
+            ensure_ascii=False,
+        )
+
+    def _tool_listar_gostos(self, args: dict[str, Any]) -> str:
+        if self.gostos is None:
+            return json.dumps({"gostos": []}, ensure_ascii=False)
+        cat = args.get("categoria")
+        items = self.gostos.listar(str(cat) if cat else None)
+        return json.dumps(
+            {
+                "gostos": [
+                    {"id": g.id, "categoria": g.categoria, "valor": g.valor}
+                    for g in items
+                ]
+            },
+            ensure_ascii=False,
+        )
 
 
 def _tool_name(call: dict[str, Any]) -> str:

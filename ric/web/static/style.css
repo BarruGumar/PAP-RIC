@@ -89,15 +89,15 @@ body {
   justify-self: center;
   border: var(--border-outline);
   border-radius: var(--radius-kiosk);
-  padding: 0.45rem 1rem;
-  font-size: clamp(0.8rem, 2vw, 0.95rem);
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--eye);
-  background: rgba(11, 16, 24, 0.85);
+  padding: 0.5rem 1.1rem;
+  font-size: clamp(1rem, 2.8vw, 1.25rem);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--text);
+  background: rgba(11, 16, 24, 0.9);
   white-space: nowrap;
-  max-width: min(42vw, 22rem);
+  max-width: min(62vw, 28rem);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -117,18 +117,19 @@ body {
 
 .spoken {
   position: absolute;
-  left: 12%;
-  right: 12%;
+  left: 10%;
+  right: 10%;
   bottom: 18%;
   z-index: 2;
   margin: 0;
   text-align: center;
-  font-size: clamp(1rem, 2.6vw, 1.45rem);
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: clamp(1.05rem, 2.8vw, 1.5rem);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
   color: rgba(240, 244, 248, 0.95);
   pointer-events: none;
+  line-height: 1.35;
 }
 
 .spoken-hint {
@@ -440,14 +441,22 @@ body {
 .alert-badge {
   margin: 0 0 0.4rem;
   display: inline-block;
-  padding: 0.3rem 0.9rem;
+  padding: 0.35rem 0.95rem;
   background: var(--eye);
   color: #0b1018;
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
   border-radius: var(--radius-kiosk);
-  text-transform: uppercase;
+  text-transform: none;
+}
+
+.screen.is-alert .top,
+.screen.is-alert .face-wrap,
+.screen.is-alert .controls,
+.screen.is-alert .debug-toggle,
+.screen.is-alert .debug-hud {
+  pointer-events: none;
 }
 
 .alert-title {
@@ -459,9 +468,17 @@ body {
 }
 
 .alert-time {
-  margin: 0 0 0.9rem;
+  margin: 0;
   font-size: 1.1rem;
   color: var(--muted);
+}
+
+.alert-msg {
+  margin: 0 0 0.5rem;
+  min-height: 1.2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #ffb35c;
 }
 
 .alert-actions {
@@ -538,14 +555,16 @@ body {
 }
 
 .btn-primary {
-  background: rgba(110, 233, 255, 0.12);
-  color: var(--eye);
+  background: var(--eye);
+  color: #062028;
   border: 2px solid var(--eye);
-  box-shadow: 0 0 20px rgba(110, 233, 255, 0.25);
+  box-shadow: 0 0 18px rgba(110, 233, 255, 0.35);
+  font-weight: 750;
 }
 
 .btn-primary:hover {
-  background: rgba(110, 233, 255, 0.18);
+  background: #8ef0ff;
+  border-color: #8ef0ff;
 }
 
 .btn-quiet {

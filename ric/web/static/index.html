@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-PT">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -198,7 +198,7 @@
       </aside>
 
       <div class="center-actions">
-        <button type="button" id="btn-talk" class="btn btn-line btn-mic" aria-label="Carregar para falar">
+        <button type="button" id="btn-talk" class="btn btn-line btn-mic" aria-label="Falar">
           Falar
         </button>
         <button type="button" id="btn-add" class="btn btn-line" aria-label="Adicionar lembrete">
@@ -222,10 +222,18 @@
       </section>
     </div>
 
-    <section id="alert-panel" class="alert-panel hidden" aria-live="assertive">
+    <section
+      id="alert-panel"
+      class="alert-panel hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="alert-title"
+      aria-describedby="alert-time"
+    >
       <p class="alert-badge">Lembrete agora</p>
       <p id="alert-title" class="alert-title">Lembrete</p>
       <p id="alert-time" class="alert-time"></p>
+      <p id="alert-msg" class="alert-msg" role="alert"></p>
       <div class="alert-actions">
         <button type="button" id="btn-confirm" class="btn btn-primary" aria-label="Já fiz">Já fiz</button>
         <button type="button" id="btn-snooze" class="btn btn-quiet" aria-label="Adiar 10 minutos">Adiar (10 min)</button>

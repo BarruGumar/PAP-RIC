@@ -16,8 +16,11 @@ Cliente **Ollama** local (`qwen2.5:3b` por defeito) + tools P1 mínimas.
 - `proximo_lembrete` — leitura
 - `criar_lembrete` — cria rotina **não médica** (`tarefa` / `consulta` / `outro`) com `titulo` + `hora` HH:MM
 - `apagar_lembrete` — apaga rotina **autorizada** (não médica / não crítica) por `id` ou `titulo`
+- `guardar_gosto` — grava preferência (`categoria` + `valor`) em SQLite
+- `listar_gostos` — lê gostos guardados
 
-`sanitize_assistant_reply` evita vazar nomes crus de tools para a UI/voz (ex.: `LISTAR_LEMBRETES`).
+`sanitize_assistant_reply` evita vazar nomes crus de tools para a UI/voz (ex.: `LISTAR_LEMBRETES`).  
+Tools só entram no pedido Ollama se `needs_tools()` detectar hints de lembrete **ou** gosto (cumprimentos ficam sem tools).
 
 **Proibido:** criar/apagar/editar medicamentos ou críticos (só cuidador com PIN).  
 Após criar/apagar por voz publica `reminders_changed` + `next_reminder` no WebSocket.

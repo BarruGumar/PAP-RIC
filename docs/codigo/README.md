@@ -6,7 +6,8 @@
 |---|---|
 | `ric/__main__.py` / `ric/cli.py` | [ric_cli.md](ric_cli.md) |
 | `ric/config.py` | [ric_config.md](ric_config.md) |
-| `ric/db/` | [ric_db.md](ric_db.md) |
+| `ric/db/` (+ `gostos.py`) | [ric_db.md](ric_db.md) |
+| `ric/llm/` | [ric_llm.md](ric_llm.md) |
 | `ric/reminders/` | [ric_reminders.md](ric_reminders.md) |
 | `ric/core/events.py` | [ric_core_events.md](ric_core_events.md) |
 | `ric/web/server.py` + `ws.py` + `static/` | [ric_web.md](ric_web.md) |

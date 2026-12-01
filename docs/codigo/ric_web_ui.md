@@ -37,8 +37,10 @@ Prototipar: [`docs/design/ui-board.html`](../design/ui-board.html) — ver [`doc
 ## Layout (público mais velho)
 
 - **Marca RIC**, relógio e **próximo lembrete** sempre visíveis (não dependem do toque)  
-- Botões outline grandes; Falar e Já fiz a ciano  
-- Textos em **pt-PT**; foco visível no teclado  
+- Botões outline grandes; **Já fiz** preenchido (ciano sólido) no alerta  
+- Textos em frase normal (sem `uppercase`); `lang="pt-PT"`; foco visível no teclado  
+- Alerta: `role="dialog"` + `aria-modal`; foco em **Já fiz**; fundo `inert` + sem pointer-events; erros em `#alert-msg`  
+- Formulário «+ Lembrete» aberto: auto-fecho (8 s) **pausa**; wake-word **não** fecha o formulário  
 - Lab PAP só para demonstração / júri (não é UI do idoso)
 
 ## Voz (wake + botão Falar)

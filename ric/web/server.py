@@ -13,6 +13,7 @@ from urllib.parse import urlparse
 from ric.config import Settings
 from ric.core.events import EventBus
 from ric.db.connection import Database
+from ric.db.gostos import GostosStore
 from ric.reminders.service import ReminderPermissionError, ReminderService
 from ric.llm import LlmService
 from ric.voice import VoiceService
@@ -49,8 +50,10 @@ class RicApp:
             model_size=settings.whisper_model,
             language=settings.stt_language,
         )
+        self.gostos = GostosStore(self.db)
         self.llm = LlmService(
             reminders=self.reminders,
+            gostos=self.gostos,
             base_url=settings.ollama_url,
             model=settings.llm_model,
             timeout=settings.llm_timeout,
