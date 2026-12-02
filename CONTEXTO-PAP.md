@@ -4,7 +4,7 @@
 > No PC do Pedro a pasta do projeto é `C:\Users\pedro\Desktop\PAP`.
 > Atualizar sempre que houver decisões importantes.
 
-**Última atualização:** 2026-12-01 (handoff Claude: `CLAUDE.md` + `docs/HANDOFF-CLAUDE.md`; gostos tools; wake ric.onnx; NUC caminho principal)
+**Última atualização:** 2026-12-02 (docs de migração Claude removidos; hardware NUC fechado em todo o doc; wake e legado coerentes)
 **Aluno:** Pedro Albuquerque  
 **Curso:** Profissional de Técnico/a de Informática — Sistemas (turma 3-TIS)  
 **Orientador:** Gil Ribeiro  
@@ -73,7 +73,7 @@ Cada função aprofunda-se à vez: o que faz, o que precisa, o que cabe no prazo
 - **Aprender / defesa:** modo professor quando o Pedro pedir (decisões com `TODO(human)`, uma pergunta de cada vez).
 - **Figuras:** `docs/design/*.html`.
 - **Prosa PAP:** tom humano (Humanizer); specs densas não se “embelezam” à toa.
-- **Handoff Claude (2026-12-01):** [`CLAUDE.md`](CLAUDE.md) (permanente), [`docs/HANDOFF-CLAUDE.md`](docs/HANDOFF-CLAUDE.md), [`docs/PROMPT-INICIO-CLAUDE.md`](docs/PROMPT-INICIO-CLAUDE.md), **skills/hooks:** [`docs/CLAUDE-SETUP-SKILLS-HOOKS.md`](docs/CLAUDE-SETUP-SKILLS-HOOKS.md). Os 3 em `docs/` são **só migração** — apagar quando o Claude já tiver contexto + skills; limpar estes links depois.
+- **Assistente:** o Claude Code lê primeiro [`CLAUDE.md`](CLAUDE.md) e depois este ficheiro.
 
 ---
 
@@ -89,7 +89,7 @@ Cantar música (reproduzir da biblioteca local), leitura de livros e recomendaç
 
 | Meta | Estado no protótipo |
 |---|---|
-| Conversação e voz | Ficha: [`docs/metas/conversacao-e-voz.md`](docs/metas/conversacao-e-voz.md). Fala natural em português de Portugal, como com uma pessoa: o RIC interpreta a intenção e não depende de uma lista de comandos. Protótipo novo (`ric/`): Piper TTS; botão **Falar** + wake contínuo openWakeWord (alvo **«ei RIC»**; agora temporário `hey_jarvis`); STT faster-whisper; LLM Ollama |
+| Conversação e voz | Ficha: [`docs/metas/conversacao-e-voz.md`](docs/metas/conversacao-e-voz.md). Fala natural em português de Portugal, como com uma pessoa: o RIC interpreta a intenção e não depende de uma lista de comandos. Protótipo novo (`ric/`): Piper TTS; botão **Falar** + wake contínuo openWakeWord (alvo **«ei RIC»** com `ric-data/wake/ric.onnx`, a retreinar com `ay rick`; `hey_jarvis` só como fallback sem modelo); STT faster-whisper; LLM Ollama |
 | Lembretes | Ficha: [`docs/metas/lembretes.md`](docs/metas/lembretes.md). Ideal (não feito): na entrega já vêm os lembretes importantes, personalizados à pessoa; os auxiliares de saúde alteram-nos pelo BackOffice. Protótipo: criar, disparar, confirmar e adiar. Não dependem da LLM nem da Internet |
 | Gestão de agenda | Ficha: [`docs/metas/gestao-de-agenda.md`](docs/metas/gestao-de-agenda.md). Ideal (não feito): o RIC tem acesso ao tempo e à agenda da pessoa, anota o que ela quiser (consultas, compromissos) e lembra. Hoje só há lembretes com hora, não uma agenda |
 | Reprodução de músicas | Cantar música é o nome desta meta: reproduzir da biblioteca local. Ficha: [`docs/metas/reproducao-e-canto.md`](docs/metas/reproducao-e-canto.md). Ideal (nuvem não feita): grande biblioteca local de vários géneros, gerida e atualizada pela nuvem, baseada no gosto do utente. Protótipo: biblioteca offline por géneros em `ric/musica/` (pausa, continua, recomeço, volume). A busca automática no BackOffice é ideia por avaliar, não está feita |
@@ -224,12 +224,12 @@ Pessoa  ↔  Ecrã tactile kiosk (rosto SVG estilo EVE + lab de expressões; tex
 | Utilizadores | Idoso (principal); cuidador (PIN local + aviso em falha crítica) |
 | Prioridade | Interação primeiro; locomoção depois |
 | Foco desta PAP | Protótipo do RIC. Recolha escolar, TAS/TIS e utentes = visão futura |
-| Hardware cérebro | **Em avaliação:** Via A **NUC5i3RYH** → 16 GB **ou** Via B **Pi 5 + AI HAT+ 2**; DN2820FYK só reserva |
+| Hardware cérebro | **NUC5i3RYH** → 16 GB (caminho principal desde 2026-12-01); Pi 5 + AI HAT+ 2 só alternativa estudada; DN2820FYK reserva |
 | Hardware UI | Ecrã **tactile** no mesmo equipamento (sem tablet à parte) |
 | Função única júri | **Lembretes offline** (criar → disparar → Já fiz / Adiar) |
 | MVP desta PAP | Voz offline PT + lembretes (sem LLM) + memória mínima + UI kiosk; resto = extra |
 | Pré-projeto (correções Gil) | Textos em [`docs/CORRECOES-PRE-PROJETO.md`](docs/CORRECOES-PRE-PROJETO.md) |
-| SO do protótipo / demo | Via A: **Linux Mint XFCE**; Via B: **Raspberry Pi OS** (stack Hailo); validar tactile em live USB |
+| SO do protótipo / demo | **Linux Mint XFCE** no NUC; validar tactile em live USB |
 | SO de desenvolvimento | Windows (ou outro) opcional; alvo de execução = Linux do RIC |
 | Disco na máquina RIC | `/home/ric/ric-app/` + `/home/ric/ric-data/` |
 | Rede UI↔cérebro | `http://127.0.0.1:8787` — REST `/api/v1` + WS `/ws` |
@@ -245,7 +245,7 @@ Pessoa  ↔  Ecrã tactile kiosk (rosto SVG estilo EVE + lab de expressões; tex
 | Rosto no código | Cara **EVE** no ecrã inteiro. Em repouso: RIC, horas e **próximo lembrete**. Botões ao toque, ou quando um lembrete dispara |
 | Corpo físico (2026-11-12) | Gato de cabeça grande e tronco pequeno, parado, sem copiar uma personagem. Detalhe em `docs/estudos/VISUAL-E-CORPO.md` |
 | Memória | SQLite: lembretes (schema A) + gostos + 80 msgs + 1 resumo + confirmações |
-| Voz | Botão Falar + wake contínuo (openWakeWord; alvo **«ei RIC»**; temporário `hey jarvis`) + endpointing ~0,9 s; Whisper + Piper tugão medium **1.5.0**. Chatterbox descartado |
+| Voz | Botão Falar + wake contínuo (openWakeWord; `ric.onnx` «ei RIC», a retreinar com `ay rick`; fallback `hey_jarvis`) + endpointing ~0,9 s; Whisper + Piper tugão medium **1.5.0**. Chatterbox descartado |
 | Música | Pastas por género + `catalogo.json` ao arrancar |
 | Histórias | `historias/*.txt` + meta; áudio opcional se existir |
 | Lembretes | Default 3× ~2 min (cuidador altera); pausa/retoma música; críticos → Telegram |
@@ -290,10 +290,10 @@ Inventário: [`docs/INVENTARIO-HARDWARE.md`](docs/INVENTARIO-HARDWARE.md) · Or�
 - `notify` Telegram (scheduler D1+D3)
 - Arquitetura: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md)
 
-### Legado no repositório (a arquivar)
-- `ric/` atual → `archive/legacy/` (referência)
+### Legado no repositório
+- Protótipo antigo já arquivado em `archive/legacy/` (só referência); `ric/` é a app nova
 - `voz-teste/` — experiências Piper
-- Docs de código em `docs/codigo/` — atualizar quando o código novo existir
+- Docs de código em `docs/codigo/` — manter alinhados com `ric/`
 
 ### Não nesta PAP
 - React/Next como UI principal, Docker obrigatório, cloud LLM no núcleo, microsserviços, ROS
@@ -336,7 +336,7 @@ BackOffice e canal próprio de monitorização **não** entram como produto nest
 
 ---
 
-## 13. Estado atual (2026-10-25)
+## 13. Estado atual (2026-12-02)
 
 - [x] Conceito, nome, visão futura vs PAP
 - [x] Arquitetura níveis 0–5 acordada (`docs/ARQUITETURA.md`)
@@ -344,7 +344,7 @@ BackOffice e canal próprio de monitorização **não** entram como produto nest
 - [x] SO alvo: **Mint XFCE**; Windows só desenvolvimento opcional
 - [x] Detalhe ops: API 8787, schema, voz, kiosk, PIN, tools, backup, ordem de fatias
 - [x] Ollama + `qwen2.5:3b` testados
-- [x] Protótipo legado em `ric/` (a arquivar; não é a base final)
+- [x] Protótipo legado arquivado em `archive/legacy/` (não é a base final)
 - [x] Experiências de voz Piper em `voz-teste/`
 - [ ] Instalar/validar Mint XFCE + tactile no PC do protótipo
 - [x] Arquivar legado (`archive/legacy/`) e reescrita iniciada
@@ -357,8 +357,8 @@ BackOffice e canal próprio de monitorização **não** entram como produto nest
 - [x] Wake: `ric.onnx` instalado; limitação pronúncia EN → retreinar com `ay rick`; botão Falar fallback
 - [x] Roteiro Colab ([`docs/ROTEIRO-WAKE-EI-RIC.md`](docs/ROTEIRO-WAKE-EI-RIC.md))
 - [x] Pré-projeto: objetivos específicos + 3 etapas com datas; Word `…_26-27.docx`
-- [x] Handoff Claude: `CLAUDE.md` + `docs/HANDOFF-CLAUDE.md`
-- [ ] Após Claude onboarding: apagar docs temporários de migração (`HANDOFF-CLAUDE`, `CLAUDE-SETUP-SKILLS-HOOKS`, `PROMPT-INICIO-CLAUDE`) e limpar links
+- [x] Migração Cursor→Claude (`CLAUDE.md`)
+- [x] Docs temporários de migração apagados e links limpos (2026-12-02)
 - [ ] Retreinar wake `ay rick` e validar «ei RIC» em pt-PT
 - [ ] Deploy Mint + 16 GB no NUC5i3RYH + medir tok/s
 - [ ] PIN cuidador → música/histórias → Telegram
@@ -405,5 +405,5 @@ Ficheiros importantes:
 - `CONTEXTO-PAP.md` ← este ficheiro
 - `docs/ARQUITETURA.md` ← sistema informático acordado
 - `docs/PLANEAMENTO.md` ← calendário P1-crono
-- `ric/` ← legado a mover para `archive/legacy/`; código novo segundo a arquitetura
+- `ric/` ← app nova (segundo a arquitetura); legado em `archive/legacy/`
 - `docs/` (metas, guias, checklist, demo, inventário, tabela LLM, `docs/codigo/`)

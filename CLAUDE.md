@@ -1,10 +1,6 @@
 # CLAUDE.md — RIC (PAP)
 
 Lê primeiro este ficheiro e depois [`CONTEXTO-PAP.md`](CONTEXTO-PAP.md).  
-Handoff completo (estado recente + ideias + regras): [`docs/HANDOFF-CLAUDE.md`](docs/HANDOFF-CLAUDE.md).  
-**Skills / hooks / setup do agente:** [`docs/CLAUDE-SETUP-SKILLS-HOOKS.md`](docs/CLAUDE-SETUP-SKILLS-HOOKS.md) — instalar Ponytail, Humanizer, Diagram Design, Impeccable, Learning; não copiar o ECC inteiro.  
-Prompt curto para colar no 1.º chat: [`docs/PROMPT-INICIO-CLAUDE.md`](docs/PROMPT-INICIO-CLAUDE.md).  
-*(Migração temporária: quando o Claude já tiver contexto + skills, apagar esses 3 docs e limpar estes links — ver nota no topo de cada um.)*
 
 ## Quem e o quê
 
@@ -21,7 +17,7 @@ Prompt curto para colar no 1.º chat: [`docs/PROMPT-INICIO-CLAUDE.md`](docs/PROM
 - Não inventar features fora do âmbito sem perguntar ao Pedro.
 - Código: **Ponytail** (mudanças pequenas e completas); prosa PAP com **Humanizer** quando pedir; **Learning** só se o Pedro activar modo professor.
 - Actualizar `CONTEXTO-PAP.md` e `docs/codigo/` quando mudarem decisões ou comportamento.
-- Skills diárias: ver `docs/CLAUDE-SETUP-SKILLS-HOOKS.md`. Não carregar dezenas de skills ECC sem pedido.
+- Skills diárias (em `~/.claude/skills`): Ponytail, Humanizer, Diagram Design, Impeccable, Learning. Não carregar dezenas de skills ECC sem pedido.
 
 ## Stack (app nova)
 
@@ -37,7 +33,6 @@ Prompt curto para colar no 1.º chat: [`docs/PROMPT-INICIO-CLAUDE.md`](docs/PROM
 | `CONTEXTO-PAP.md` | Fonte de verdade |
 | `docs/ARQUITETURA.md` | Sistema (níveis 0–5) |
 | `docs/PLANEAMENTO.md` | 3 etapas + subfases |
-| `docs/HANDOFF-CLAUDE.md` | Estado até à mudança Cursor→Claude |
 | `docs/codigo/` | Explicações por módulo |
 | `docs/estudos/` | Hardware NUC vs Pi, corpo, etc. |
 

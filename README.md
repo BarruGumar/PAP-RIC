@@ -78,18 +78,18 @@ Detalhe: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md)
 
 ## Hardware
 
-Cérebro **em avaliação** (pré-projeto):
+Cérebro: **Intel NUC5i3RYH** → 16 GB, com **Linux Mint XFCE** (caminho principal desde 2026-12-01).
 
-| Via | Cérebro | SO previsto |
+| Papel | Cérebro | SO |
 |---|---|---|
-| **A** | Intel **NUC5i3RYH** → 16 GB (já possui) | Linux Mint XFCE |
-| **B** | **Pi 5 8 GB + AI HAT+ 2** | Raspberry Pi OS |
+| **Principal** | Intel **NUC5i3RYH** → 16 GB (já possui) | Linux Mint XFCE |
+| Alternativa estudada | **Pi 5 8 GB + AI HAT+ 2** | Raspberry Pi OS |
 
 Reserva: NUC DN2820FYK (não é demo). UI: ecrã tactile no mesmo equipamento. Áudio: mic + colunas. Corpo: estrutura parada tipo gato.
 
-Inventário: [`docs/INVENTARIO-HARDWARE.md`](docs/INVENTARIO-HARDWARE.md) · Orçamento A/B: [`docs/ORCAMENTO.md`](docs/ORCAMENTO.md) · Estudo Pi: [`docs/estudos/RASPBERRY-PI-AI-HAT.md`](docs/estudos/RASPBERRY-PI-AI-HAT.md)
+Inventário: [`docs/INVENTARIO-HARDWARE.md`](docs/INVENTARIO-HARDWARE.md) · Orçamento: [`docs/ORCAMENTO.md`](docs/ORCAMENTO.md) · Estudo Pi: [`docs/estudos/RASPBERRY-PI-AI-HAT.md`](docs/estudos/RASPBERRY-PI-AI-HAT.md)
 
-Windows pode servir para desenvolver; a demo corre no Linux da via escolhida.
+Windows pode servir para desenvolver; a demo corre no Mint do NUC.
 
 ---
 
@@ -190,9 +190,9 @@ py -m pytest tests/ -v
 
 ## Estado e próximos passos
 
-**Feito:** arquitetura, 1.ª fatia lembretes/API/UI, Piper, Whisper, Ollama na conversa, wake contínuo (modelo temporário); estudo NUC vs Pi+AI HAT (cérebro ainda em avaliação).
+**Feito:** arquitetura, 1.ª fatia lembretes/API/UI, Piper, Whisper, Ollama na conversa, wake contínuo (`ric.onnx`, a retreinar); tools de gostos; estudo NUC vs Pi+AI HAT (escolhido o NUC).
 
-**A seguir:** fechar Via A ou B no pré-projeto; treinar «ei RIC»; validar tactile; PIN cuidador; música/histórias; polish para defesa.
+**A seguir:** 1.º relatório (08/01/2027); retreinar «ei RIC» (`ay rick`); deploy no NUC e medir tok/s; validar tactile; PIN cuidador; música/histórias; polish para defesa.
 
 Calendário oficial 2026/27 e etapas: [`docs/PLANEAMENTO.md`](docs/PLANEAMENTO.md).
 

@@ -13,5 +13,5 @@ alwaysApply: false
 - Works on older tablets/browsers when possible; avoid heavy frameworks unless justified.
 - Offline-friendly UI for essentials; do not require cloud assets for core flows.
 - Prefer local/system fonts over CDN font loading for the MVP UI.
-- Launch via `py -m ric ui` (stdlib server in `ric/web_server.py`, assets in `ric/web/`).
+- Launch via `py -m ric ui` (stdlib server in `ric/web/server.py`, WS in `ric/web/ws.py`, assets in `ric/web/static/`).
 - No medical diagnosis UI. Labels like “lembrete” / “registo”, not “tratamento prescrito”.

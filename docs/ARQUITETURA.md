@@ -4,7 +4,7 @@
 **Âmbito:** entregável da PAP (até defesa ~julho 2027).  
 **Fonte:** planeamento grelhado com o Pedro; resumo também em [`CONTEXTO-PAP.md`](../CONTEXTO-PAP.md) e [`PLANEAMENTO.md`](PLANEAMENTO.md).
 
-O código legado em `ric/` será **arquivado** (`archive/legacy/`) e o sistema **reescrito** segundo este documento. Reutilizam-se conteúdos (música, vozes, ideias), não a estrutura antiga.
+O código legado foi **arquivado** em `archive/legacy/` e o sistema **reescrito** em `ric/` segundo este documento. Reutilizam-se conteúdos (música, vozes, ideias), não a estrutura antiga.
 
 ---
 
@@ -26,8 +26,8 @@ O código legado em `ric/` será **arquivado** (`archive/legacy/`) e o sistema *
 |---|---|
 | Interação | **Voz primeiro**; ecrã = rosto/estados; texto e botões só quando necessário |
 | Ativação | Frase **«ei RIC»** + janela de comando; botão como fallback |
-| Hardware | **Em avaliação:** Via A **NUC5i3RYH** (→16 GB) **ou** Via B **Pi 5 + AI HAT+ 2**; ecrã tactile + mic/colunas no mesmo equipamento; DN2820FYK só reserva |
-| SO alvo (demo / protótipo) | Via A: **Linux Mint XFCE**; Via B: **Raspberry Pi OS** (stack Hailo) |
+| Hardware | **NUC5i3RYH** (→16 GB), caminho principal desde 2026-12-01; ecrã tactile + mic/colunas no mesmo equipamento; Pi 5 + AI HAT+ 2 = alternativa estudada; DN2820FYK só reserva |
+| SO alvo (demo / protótipo) | **Linux Mint XFCE** no NUC |
 | SO de desenvolvimento | Windows (ou outro) **opcional** no PC de trabalho do aluno; o código deve correr no Linux do RIC |
 | Ligação rosto ↔ cérebro | Browser kiosk em `http://127.0.0.1:8787` — **sem Internet e sem Wi‑Fi no núcleo** |
 | Rede | Offline-first: núcleo local; Internet só para funções **opcionais** acordadas |
@@ -189,7 +189,7 @@ Idle: rosto calmo + relógio + **próximo lembrete**; mais botões/info **sob pr
 
 ### 5.9 Legado
 
-Arquivar o `ric/` atual em `archive/legacy/`. Implementação nova alinhada a esta arquitetura. Não manter dois sistemas a correr em paralelo na demo.
+O protótipo antigo está arquivado em `archive/legacy/`. A implementação nova (`ric/`) segue esta arquitetura. Não manter dois sistemas a correr em paralelo na demo.
 
 ---
 
