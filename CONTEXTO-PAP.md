@@ -235,10 +235,11 @@ Pessoa  ↔  Ecrã tactile kiosk (rosto SVG estilo EVE + lab de expressões; tex
 | Rede UI↔cérebro | `http://127.0.0.1:8787` — REST `/api/v1` + WS `/ws` |
 | Arranque | `ric.service` (systemd user) + kiosk XFCE **separado**; saída só com PIN |
 | Offline-first | Núcleo local; Internet só funções opcionais (Telegram críticos, meteo, …) |
-| LLM local | **`qwen2.5:3b` via Ollama**; timeout 8–12 s; core sobe sem Ollama |
+| LLM local | **`qwen2.5:3b` via Ollama**; timeout 20 s; core sobe sem Ollama |
 | Qwen com entrada de áudio | Investigado em 2026-10-16. Fica de fora: não corre no Ollama, pede GPU. Nota em `docs/TABELA-LLMS.md` |
 | Comparação opcional | `qwen2.5:7b` se a RAM chegar; `llama3.2:3b` / `qwen2.5:1.5b` se o 3B for fraco. A AMALIA-9B entra no teste a pedido do orientador. Só substitui o Qwen se agendar e couber. Ver `docs/FEEDBACK-ORIENTADOR.md` |
 | Tools LLM P1 | Ler + **criar/apagar** lembretes não médicos; música, história, guardar gosto; **não** meds/críticos; Telegram ≠ tool |
+| Lembretes por voz (2026-12-03) | Backend valida o que o 3b não garante: hora e título têm de ser **ditos** pela pessoa (senão pergunta); horas relativas («daqui a uma hora») calculadas pelo relógio; **único por defeito**, diário só com «todos os dias»; confirmações/perguntas/recusa de medicação são **frases fixas**. Detalhe em [`docs/codigo/ric_llm.md`](docs/codigo/ric_llm.md) |
 | Cloud LLM | Não no núcleo |
 | Processo | Um processo Python; UI estática servida pelo mesmo processo |
 | UI Idle | Rosto + relógio + próximo lembrete; mais info sob procura |
@@ -353,6 +354,7 @@ BackOffice e canal próprio de monitorização **não** entram como produto nest
 - [x] Voz wake→STT: botão Falar + `VoiceSession` + API `/voice/*` + faster-whisper
 - [x] LLM Ollama `qwen2.5:3b` na conversa por voz (tools: listar/criar/apagar lembretes não médicos)
 - [x] Tools **gostos** (`guardar_gosto` / `listar_gostos`) + tabela SQLite
+- [x] Lembretes por voz robustos com Ollama real: sem falsas confirmações, sem horas/títulos inventados, horas relativas (2026-12-03)
 - [x] Chatterbox testado e **descartado**; Piper é o TTS do projeto
 - [x] Wake: `ric.onnx` instalado; limitação pronúncia EN → retreinar com `ay rick`; botão Falar fallback
 - [x] Roteiro Colab ([`docs/ROTEIRO-WAKE-EI-RIC.md`](docs/ROTEIRO-WAKE-EI-RIC.md))

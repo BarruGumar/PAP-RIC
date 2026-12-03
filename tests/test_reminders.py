@@ -132,7 +132,9 @@ def test_snooze(service: ReminderService) -> None:
 
 def test_due_and_expire_after_max_alerts(service: ReminderService) -> None:
     past = datetime.now() - timedelta(minutes=1)
-    item = service.create_at(titulo="Vencido", proximo=past, tipo="tarefa")
+    item = service.create_at(
+        titulo="Vencido", proximo=past, tipo="tarefa", diario=False
+    )
     due = service.due_now()
     assert any(d.id == item.id for d in due)
 
@@ -179,3 +181,68 @@ def test_find_by_titulo(service: ReminderService) -> None:
     hits = service.find_by_titulo("água")
     assert len(hits) == 1
     assert hits[0].titulo == "Beber água"
+
+
+def test_find_by_titulo_tolera_artigos_e_acentos(service: ReminderService) -> None:
+    service.create(titulo="Regar plantas", hora="18:30", tipo="tarefa")
+    service.create(titulo="Beber água", hora="18:00", tipo="tarefa")
+    assert [r.titulo for r in service.find_by_titulo("regar as plantas")] == ["Regar plantas"]
+    assert [r.titulo for r in service.find_by_titulo("a planta")] == ["Regar plantas"]
+    assert [r.titulo for r in service.find_by_titulo("beber agua")] == ["Beber água"]
+    # Todas as palavras têm de aparecer: não apaga o lembrete errado.
+    assert service.find_by_titulo("regar o jardim") == []
+    assert service.find_by_titulo("o") == []
+
+
+def test_daily_ignored_reschedules_tomorrow(service: ReminderService) -> None:
+    past = datetime.now() - timedelta(minutes=1)
+    item = service.create_at(
+        titulo="Beber água", proximo=past, tipo="tarefa", diario=True
+    )
+    for _ in range(3):
+        service.register_alert(item.id)
+    active = {r.id: r for r in service.list_active()}
+    assert item.id in active
+    again = active[item.id]
+    assert again.estado == "pendente"
+    assert again.avisos_feitos == 0
+    nxt = datetime.fromisoformat(again.proximo_em)
+    assert nxt.date() == (past + timedelta(days=1)).date()
+    assert (nxt.hour, nxt.minute) == (past.hour, past.minute)
+    with service._db.connect() as conn:
+        acoes = [
+            r["acao"]
+            for r in conn.execute(
+                "SELECT acao FROM confirmacoes WHERE lembrete_id = ?", (item.id,)
+            )
+        ]
+    assert acoes == ["expirado"]
+
+
+@pytest.mark.parametrize(
+    "titulo",
+    ["Tomar comprimido", "Medicação", "Remédio da tensão", "remedio",
+     "Pastilha", "Xarope", "Insulina", "Gotas nos olhos"],
+)
+def test_create_at_medication_title_blocked_as_tarefa(
+    service: ReminderService, titulo: str
+) -> None:
+    with pytest.raises(ReminderPermissionError):
+        service.create_at(
+            titulo=titulo,
+            proximo=datetime.now() + timedelta(hours=1),
+            tipo="tarefa",
+        )
+    assert service.list_all() == []
+
+
+def test_create_at_medication_title_ok_with_caregiver(
+    service: ReminderService,
+) -> None:
+    item = service.create_at(
+        titulo="Tomar comprimido",
+        proximo=datetime.now() + timedelta(hours=1),
+        tipo="tarefa",
+        caregiver_authenticated=True,
+    )
+    assert item.criado_por == "cuidador"

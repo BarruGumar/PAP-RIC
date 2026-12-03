@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 SYSTEM_PROMPT = """
 És o Ric, companheiro digital local. Fala sempre em português de Portugal (usa «tu», nunca «você»).
 Responde APENAS ao que a pessoa disse, em 1 frase (máx. 2), fácil de ouvir em voz alta.
@@ -167,6 +169,12 @@ _REMINDER_HINTS = (
     "remover",
     "cancela",
     "cancelar",
+    "médico",
+    "medico",
+    "consulta",
+    "amanhã",
+    "amanha",
+    "às",
 )
 
 _GOSTO_HINTS = (
@@ -174,8 +182,8 @@ _GOSTO_HINTS = (
     "gostos",
     "gosta",
     "gostar",
-    "prefer",
-    "favorit",
+    r"prefer\w*",
+    r"favorit\w*",
 )
 
 _REMINDER_TOOL_NAMES = frozenset(
@@ -189,6 +197,15 @@ _REMINDER_TOOL_NAMES = frozenset(
 _GOSTO_TOOL_NAMES = frozenset({"guardar_gosto", "listar_gostos"})
 
 
+def _hint_re(hints: tuple[str, ...]) -> re.Pattern[str]:
+    # Palavra inteira (+ plural): "cria" não apanha "criança".
+    return re.compile(r"\b(?:" + "|".join(hints) + r")s?\b")
+
+
+_REMINDER_RE = _hint_re(_REMINDER_HINTS)
+_GOSTO_RE = _hint_re(_GOSTO_HINTS)
+
+
 def _tool_fn_name(tool: dict) -> str:
     return str((tool.get("function") or {}).get("name") or "")
 
@@ -198,8 +215,8 @@ def select_tools(text: str) -> list | None:
     t = (text or "").casefold()
     if not t:
         return None
-    want_rem = any(h in t for h in _REMINDER_HINTS)
-    want_gos = any(h in t for h in _GOSTO_HINTS)
+    want_rem = _REMINDER_RE.search(t) is not None
+    want_gos = _GOSTO_RE.search(t) is not None
     if not want_rem and not want_gos:
         return None
     names: set[str] = set()

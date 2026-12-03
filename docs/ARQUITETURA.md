@@ -217,7 +217,7 @@ Mínimo: título do lembrete + «sem confirmação» + hora local.
 
 | Tema | Decisão |
 |---|---|
-| Timeout | ~**8–12 s** → frase de fallback → Idle; cancelável com barge-in / novo wake |
+| Timeout | **20 s** (`RIC_LLM_TIMEOUT`) → frase de fallback → Idle; cancelável com barge-in / novo wake |
 | Ollama em baixo | Core (lembretes, música, histórias, UI) **sobe na mesma**; conversa desliga até Ollama ok |
 | Restart | 1–2 tentativas de restart do serviço Ollama |
 

@@ -1,10 +1,39 @@
 from __future__ import annotations
 
+import re
+import unicodedata
 from datetime import datetime, timedelta
 
 from ric.config import Settings
 from ric.db.connection import Database
 from ric.reminders.models import ESTADOS_ATIVOS, TIPOS_VALIDOS, Reminder
+
+
+_PALAVRAS_MEDICACAO = (
+    "comprimid", "medica", "remédio", "remedio",
+    "pastilha", "xarope", "insulina", "gotas",
+)
+
+
+def parece_medicacao(titulo: str) -> bool:
+    t = titulo.casefold()
+    return any(p in t for p in _PALAVRAS_MEDICACAO)
+
+
+_PALAVRAS_VAZIAS = frozenset(
+    "o a os as de do da dos das um uma e no na nos nas ao aos para por com que me te se meu minha lembrete".split()
+)
+
+
+def palavras(texto: str) -> set[str]:
+    """'Regar as Plantas' → {'regar', 'planta'} (sem acentos, artigos nem plural)."""
+    sem_acentos = unicodedata.normalize("NFKD", texto.casefold())
+    sem_acentos = "".join(c for c in sem_acentos if not unicodedata.combining(c))
+    return {
+        w[:-1] if len(w) > 3 and w.endswith("s") else w
+        for w in re.findall(r"\w+", sem_acentos)
+        if w not in _PALAVRAS_VAZIAS
+    }
 
 
 class ReminderPermissionError(PermissionError):
@@ -59,7 +88,9 @@ class ReminderService:
         if not titulo:
             raise ValueError("O título não pode estar vazio.")
 
-        needs_caregiver = critico or tipo == "medicamento"
+        needs_caregiver = (
+            critico or tipo == "medicamento" or parece_medicacao(titulo)
+        )
         if needs_caregiver and not caregiver_authenticated:
             raise ReminderPermissionError(
                 "Lembretes de medicação/críticos só o cuidador pode criar (PIN)."
@@ -105,11 +136,18 @@ class ReminderService:
         return self._row(row)
 
     def find_by_titulo(self, titulo: str) -> list[Reminder]:
-        """Procura por título (casefold, substring)."""
+        """Procura por título: substring; senão, todas as palavras do pedido no título."""
         needle = (titulo or "").strip().casefold()
         if not needle:
             return []
-        return [r for r in self.list_all() if needle in (r.titulo or "").casefold()]
+        todos = self.list_all()
+        hits = [r for r in todos if needle in (r.titulo or "").casefold()]
+        if hits:
+            return hits
+        pedido = palavras(needle)
+        if not pedido:
+            return []
+        return [r for r in todos if pedido <= palavras(r.titulo or "")]
 
     def delete(
         self,
@@ -193,6 +231,32 @@ class ReminderService:
             return None
         avisos = item.avisos_feitos + 1
         max_alerts = self._settings.reminder_max_alerts
+        if avisos >= max_alerts and item.diario:
+            # Diário ignorado: regista expirado e volta amanhã à mesma hora.
+            agora = datetime.now()
+            nxt = self._next_for_time(item.hora, agora)
+            with self._db.connect() as conn:
+                cur = conn.execute(
+                    """
+                    UPDATE lembretes
+                    SET avisos_feitos = 0, estado = 'pendente', proximo_em = ?
+                    WHERE id = ?
+                      AND estado IN ('pendente', 'adiado', 'disparado')
+                    """,
+                    (nxt.isoformat(timespec="seconds"), reminder_id),
+                )
+                if cur.rowcount == 0:
+                    return None
+                conn.execute(
+                    """
+                    INSERT INTO confirmacoes (lembrete_id, titulo, acao, em)
+                    VALUES (?, ?, 'expirado', ?)
+                    """,
+                    (reminder_id, item.titulo, agora.isoformat(timespec="seconds")),
+                )
+                conn.commit()
+            return self.get(reminder_id)
+
         if avisos >= max_alerts:
             estado = "expirado"
             with self._db.connect() as conn:

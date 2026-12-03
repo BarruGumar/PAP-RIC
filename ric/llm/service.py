@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import re
+from collections import deque
+from datetime import datetime, timedelta
 from typing import Any, Callable
 
 from ric.llm.client import OllamaError, ollama_alive, ollama_chat
@@ -14,7 +16,7 @@ from ric.llm.prompt import (
     TOOLS,
     select_tools,
 )
-from ric.reminders.service import ReminderPermissionError, ReminderService
+from ric.reminders.service import ReminderPermissionError, ReminderService, palavras, parece_medicacao
 
 ChatFn = Callable[[list[dict[str, Any]], list[dict[str, Any]] | None], dict[str, Any]]
 RemindersChangedFn = Callable[[dict[str, Any]], None]
@@ -26,6 +28,73 @@ _TOOL_NAMES = frozenset(
     if t.get("function", {}).get("name")
 )
 _SAFE_REPEAT = "Não percebi bem. Podes repetir?"
+_PERGUNTA_O_QUE = "O que queres que te lembre?"
+_PERGUNTA_HORA = "A que horas queres que te lembre?"
+_PERGUNTAS = frozenset({_PERGUNTA_O_QUE, _PERGUNTA_HORA})
+HISTORY_MAX_MESSAGES = 6
+HISTORY_IDLE_SECONDS = 120.0
+
+_DIAS = ("segunda-feira", "terça-feira", "quarta-feira", "quinta-feira",
+         "sexta-feira", "sábado", "domingo")
+_MESES = ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho",
+          "agosto", "setembro", "outubro", "novembro", "dezembro")
+
+
+def format_agora(agora: datetime) -> str:
+    """Ex.: 'Agora: quarta-feira, 2 de dezembro de 2026, 20:15.' (sem locale)."""
+    return (
+        f"Agora: {_DIAS[agora.weekday()]}, {agora.day} de "
+        f"{_MESES[agora.month - 1]} de {agora.year}, {agora:%H:%M}."
+    )
+
+
+_NUMEROS_HORA = (
+    "uma|duas|três|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|"
+    "treze|catorze|quinze|dezasseis|dezassete|dezoito|dezanove|vinte"
+)
+_HORA_RE = re.compile(
+    r"\b\d{1,2}\s*[:.h]\s*\d{0,2}(?!\d)"  # 18:30, 18.30, 16h, 9h30
+    r"|\b\d{1,2}\s*horas?\b"  # 9 horas
+    r"|(?:\bàs|\bas|\bpelas|\bà)\s+\d{1,2}\b"  # às 9, as 16
+    rf"|(?:\bàs|\bpelas|\bà)\s+(?:{_NUMEROS_HORA})\b"  # às quatro, à uma
+    r"|\bmei[oa][\s-](?:dia|noite)\b"  # meio-dia, meia noite
+)
+
+
+_NUM_PALAVRA = {
+    "um": 1, "uma": 1, "dois": 2, "duas": 2, "três": 3, "tres": 3, "quatro": 4,
+    "cinco": 5, "seis": 6, "sete": 7, "oito": 8, "nove": 9, "dez": 10,
+    "quinze": 15, "vinte": 20, "trinta": 30, "quarenta": 40, "cinquenta": 50,
+}
+_RELATIVA_RE = re.compile(
+    r"\b(?:daqui(?:\s+a)?|dentro\s+de|em)\s+"
+    rf"(meia|\d{{1,3}}|{'|'.join(_NUM_PALAVRA)})\s+"
+    r"(horas?|h|minutos?|min)\b"
+    r"(\s+e\s+meia)?"
+)
+
+
+def _hora_relativa(texto: str) -> timedelta | None:
+    """'daqui a uma hora' → 1 h; 'daqui a 20 minutos' → 20 min (máx. 24 h)."""
+    m = _RELATIVA_RE.search((texto or "").casefold())
+    if not m:
+        return None
+    qtd, unidade, e_meia = m.groups()
+    if qtd == "meia":
+        delta = timedelta(minutes=30) if unidade.startswith("h") else None
+    else:
+        n = int(qtd) if qtd.isdigit() else _NUM_PALAVRA[qtd]
+        delta = timedelta(hours=n) if unidade.startswith("h") else timedelta(minutes=n)
+    if delta is not None and e_meia and unidade.startswith("h"):
+        delta += timedelta(minutes=30)
+    if delta is None or not timedelta(minutes=1) <= delta <= timedelta(hours=24):
+        return None
+    return delta
+
+
+def _menciona_hora(texto: str) -> bool:
+    """A pessoa disse uma hora? (para o modelo não inventar uma)."""
+    return _HORA_RE.search((texto or "").casefold()) is not None
 
 
 def _log(msg: str) -> None:
@@ -66,6 +135,7 @@ class LlmService:
         auto_probe: bool = True,
         max_tool_rounds: int = 3,
         on_reminders_changed: RemindersChangedFn | None = None,
+        clock: Callable[[], datetime] = datetime.now,
     ) -> None:
         self.reminders = reminders
         self.gostos = gostos
@@ -75,6 +145,12 @@ class LlmService:
         self.max_tool_rounds = max_tool_rounds
         self.on_reminders_changed = on_reminders_changed
         self._chat_fn = chat_fn
+        self._clock = clock
+        # Histórico curto (só user/assistant), limpo após inactividade.
+        self._history: deque[dict[str, str]] = deque(maxlen=HISTORY_MAX_MESSAGES)
+        self._last_turn: datetime | None = None
+        self._turn_text = ""
+        self._a_perguntar = False
         self._probed_ok: bool | None = None
         if chat_fn is not None:
             self._probed_ok = True
@@ -129,21 +205,51 @@ class LlmService:
             _log("LLM indisponível — a usar fallback")
             return FALLBACK_REPLY
 
+        agora = self._clock()
+        if (
+            self._last_turn is not None
+            and (agora - self._last_turn).total_seconds() > HISTORY_IDLE_SECONDS
+        ):
+            self._history.clear()
+            self._a_perguntar = False
+        self._last_turn = agora
+
+        tools = select_tools(text)
+        if tools is None and self._a_perguntar:
+            # Resposta a «O que…?» / «A que horas…?» («De beber chá.») sem hints.
+            tools = select_tools("lembrete")
+        self._a_perguntar = False
         messages: list[dict[str, Any]] = [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": f"{SYSTEM_PROMPT}\n\n{format_agora(agora)}"},
+            *self._history,
             {"role": "user", "content": text},
         ]
-        tools = select_tools(text)
+        self._turn_text = text
+        tool_ok = False
+        retried = False
+        rounds = 0
         try:
-            for _ in range(self.max_tool_rounds):
+            while rounds < self.max_tool_rounds:
+                rounds += 1
                 raw = self._call_chat(messages, tools)
                 message = raw.get("message") or {}
                 tool_calls = message.get("tool_calls") or []
                 content = (message.get("content") or "").strip()
+                if not tool_calls and tools:
+                    parsed = _text_tool_call(content, tools)
+                    if parsed is not None:
+                        _log(f"tool call em texto convertida: {_tool_name(parsed)}")
+                        tool_calls = [parsed]
+                        message = {"role": "assistant", "content": "", "tool_calls": tool_calls}
+                dizer = None
                 if tool_calls and tools:
                     messages.append(message)
                     for call in tool_calls:
                         result = self._run_tool(call)
+                        tool_ok = tool_ok or '"erro"' not in result
+                        dizer = _campo_dizer(result) or dizer
+                        if dizer and dizer.endswith("?"):
+                            self._a_perguntar = True
                         messages.append(
                             {
                                 "role": "tool",
@@ -151,9 +257,32 @@ class LlmService:
                                 "content": result,
                             }
                         )
+                    if dizer is None:
+                        continue
+                if dizer or content:
+                    # Frase pronta da tool (confirmação/pergunta) é dita tal e qual:
+                    # o 3b reescrevia-a com a hora errada ou baralhava a pergunta.
+                    reply = dizer or sanitize_assistant_reply(content)
+                    # Turnos com tool bem-sucedida ficam fora do histórico: só com
+                    # o texto, o modelo imitava «foi criado» sem chamar a tool.
+                    # Turnos falhados com pergunta («A que horas?») ficam, para dar
+                    # contexto; recusas fixas não (o 3b passava a imitá-las).
+                    if not tool_ok and not (dizer and not dizer.endswith("?")):
+                        self._history.append({"role": "user", "content": text})
+                        self._history.append({"role": "assistant", "content": reply})
+                    elif tool_ok:
+                        # Pergunta(s) respondida(s): tirar do histórico, senão o
+                        # 3b repetia «A que horas…?» no pedido seguinte.
+                        while self._history and self._history[-1]["content"] in _PERGUNTAS:
+                            self._history.pop()
+                            self._history.pop()
+                    return reply
+                if not retried:
+                    # O 3b às vezes devolve 1 token vazio; uma 2.ª tentativa resolve.
+                    retried = True
+                    rounds -= 1
+                    _log("LLM resposta vazia — a repetir")
                     continue
-                if content:
-                    return sanitize_assistant_reply(content)
                 break
         except LlmUnavailableError as exc:
             _log(f"LLM unavailable: {exc}")
@@ -242,35 +371,66 @@ class LlmService:
                 {"erro": "Serviço de lembretes indisponível."},
                 ensure_ascii=False,
             )
-        titulo = str(args.get("titulo") or "").strip()
+        # «De beber chá» → «beber chá» (senão: «lembro-te de de beber chá»).
+        titulo = re.sub(
+            r"^(?:de|do|da|para)\s+", "", str(args.get("titulo") or "").strip(),
+            flags=re.IGNORECASE,
+        )
         hora = _normalize_hora(str(args.get("hora") or ""))
         tipo = str(args.get("tipo") or "tarefa").strip().lower() or "tarefa"
-        if not titulo:
-            return json.dumps({"erro": "Falta o título do lembrete."}, ensure_ascii=False)
-        if not hora:
-            return json.dumps(
-                {"erro": "Falta a hora. Usa HH:MM (ex.: 18:30)."},
-                ensure_ascii=False,
-            )
-        if tipo == "medicamento" or tipo not in _ALLOWED_CREATE_TIPOS:
+        # Medicação primeiro: não faz sentido perguntar a hora e depois recusar.
+        if (
+            tipo == "medicamento"
+            or tipo not in _ALLOWED_CREATE_TIPOS
+            or parece_medicacao(titulo)
+        ):
             return json.dumps(
                 {
-                    "erro": (
-                        "Medicação e lembretes críticos só o cuidador pode criar. "
-                        "Usa tipo tarefa, consulta ou outro."
-                    )
+                    "erro": "Medicação e lembretes críticos só o cuidador pode criar.",
+                    # Recusa de segurança: sempre a mesma frase, sem depender do 3b.
+                    "dizer": "Lembretes de medicação só o teu cuidador pode marcar.",
                 },
                 ensure_ascii=False,
             )
-        try:
-            item = self.reminders.create(
-                titulo=titulo,
-                hora=hora,
-                tipo=tipo,
-                critico=False,
-                criado_por="voz",
-                caregiver_authenticated=False,
+        # O título tem de vir do que a pessoa disse (nesta frase ou na anterior);
+        # sem isto o 3b inventava «Beber água» (exemplo da descrição da tool).
+        anteriores = [m["content"] for m in self._history if m["role"] == "user"]
+        dito = " ".join([self._turn_text, *anteriores[-1:]])
+        if not titulo or not palavras(titulo) & palavras(dito):
+            return json.dumps(
+                {"erro": "Falta o que lembrar.", "dizer": _PERGUNTA_O_QUE},
+                ensure_ascii=False,
             )
+        # «daqui a uma hora»: hora calculada pelo relógio (o 3b erra contas)
+        # e lembrete único — não faz sentido repetir todos os dias.
+        relativa = _hora_relativa(self._turn_text)
+        if relativa is None and not (hora and _menciona_hora(self._turn_text)):
+            return json.dumps(
+                {"erro": "Falta a hora.", "dizer": _PERGUNTA_HORA},
+                ensure_ascii=False,
+            )
+        try:
+            if relativa is not None:
+                item = self.reminders.create_at(
+                    titulo=titulo,
+                    proximo=(self._clock() + relativa).replace(microsecond=0),
+                    tipo=tipo,
+                    diario=False,
+                    criado_por="voz",
+                    caregiver_authenticated=False,
+                )
+            else:
+                # Por voz é único, salvo se a pessoa pedir «todos os dias».
+                item = self.reminders.create(
+                    titulo=titulo,
+                    hora=hora,
+                    tipo=tipo,
+                    critico=False,
+                    diario=_DIARIO_RE.search(self._turn_text.casefold()) is not None,
+                    criado_por="voz",
+                    caregiver_authenticated=False,
+                    agora=self._clock(),
+                )
         except ReminderPermissionError as exc:
             return json.dumps({"erro": str(exc)}, ensure_ascii=False)
         except ValueError as exc:
@@ -284,6 +444,8 @@ class LlmService:
                 "tipo": item.tipo,
                 "proximo_em": item.proximo_em,
             },
+            # O 3b repetia a hora que inventou; com a frase pronta copia esta.
+            "dizer": _frase_criado(item, self._clock()),
         }
         if self.on_reminders_changed is not None:
             try:
@@ -385,6 +547,8 @@ class LlmService:
                     "categoria": g.categoria,
                     "valor": g.valor,
                 },
+                # Frase fixa: aqui o 3b dizia «você» quase sempre.
+                "dizer": f"Que bom! Vou lembrar-me que gostas de {g.valor}.",
             },
             ensure_ascii=False,
         )
@@ -405,6 +569,33 @@ class LlmService:
         )
 
 
+_DIARIO_RE = re.compile(
+    r"\btodos\s+os\s+dias\b|\bdiariamente\b|\bcada\s+dia\b"
+    r"|\btodas\s+as\s+(?:manhãs|tardes|noites)\b"
+)
+
+
+def _frase_criado(item: Any, agora: datetime) -> str:
+    """«Combinado, lembro-te de jantar [todos os dias|amanhã] às 20:00.»"""
+    titulo = f"{item.titulo[:1].lower()}{item.titulo[1:]}"
+    if item.diario:
+        quando = " todos os dias"
+    elif datetime.fromisoformat(item.proximo_em).date() > agora.date():
+        quando = " amanhã"
+    else:
+        quando = ""
+    return f"Combinado, lembro-te de {titulo}{quando} às {item.hora}."
+
+
+def _campo_dizer(result: str) -> str | None:
+    try:
+        data = json.loads(result)
+    except json.JSONDecodeError:
+        return None
+    dizer = data.get("dizer") if isinstance(data, dict) else None
+    return str(dizer) if dizer else None
+
+
 def _tool_name(call: dict[str, Any]) -> str:
     fn = call.get("function") or {}
     return str(fn.get("name") or call.get("name") or "")
@@ -422,6 +613,34 @@ def _tool_args(call: dict[str, Any]) -> dict[str, Any]:
         except json.JSONDecodeError:
             return {}
     return {}
+
+
+_TEXT_CALL_RE = re.compile(
+    r"([^\W\d]+(?:[_ ][^\W\d]+)?)\s*[.:]?\s*\(?\s*(\{.*\})?\s*\)?", re.DOTALL
+)
+
+
+def _text_tool_call(content: str, tools: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """'Guardar_gosto({"valor": "fado"})' / 'Guardar gosto. {…}' → tool call.
+
+    Só para tools oferecidas; com espaço no nome exige JSON (senão é frase normal).
+    """
+    m = _TEXT_CALL_RE.fullmatch(content.strip())
+    if not m:
+        return None
+    if " " in m.group(1) and not m.group(2):
+        return None
+    name = m.group(1).casefold().replace(" ", "_")
+    offered = {str((t.get("function") or {}).get("name") or "") for t in tools}
+    if name not in offered:
+        return None
+    try:
+        args = json.loads(m.group(2)) if m.group(2) else {}
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(args, dict):
+        return None
+    return {"function": {"name": name, "arguments": args}}
 
 
 def _normalize_hora(raw: str) -> str | None:

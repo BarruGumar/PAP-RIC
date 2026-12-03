@@ -342,11 +342,62 @@ def test_guardar_gosto_tool(tmp_path: Path) -> None:
 
     llm = LlmService(reminders=None, gostos=store, chat_fn=chat_fn)
     reply = llm.chat("Gosto de fado")
-    assert "fado" in reply.lower()
-    assert "ok" in payloads[0]
+    # Frase fixa da tool, sem 2.ª chamada ao modelo (evita «você»).
+    assert reply == "Que bom! Vou lembrar-me que gostas de fado."
+    assert payloads == []
     listed = store.listar("musica")
     assert len(listed) == 1
     assert listed[0].valor == "fado"
+
+
+def test_tool_call_escrita_como_texto_e_executada(tmp_path: Path) -> None:
+    # qwen2.5:3b às vezes responde 'Guardar_gosto({...})' em vez de tool_calls.
+    store = _gostos(tmp_path)
+
+    def chat_fn(messages, tools):
+        if not any(m.get("role") == "tool" for m in messages):
+            return {
+                "message": {
+                    "role": "assistant",
+                    "content": 'Guardar_gosto({"categoria": "musica", "valor": "fado"})',
+                }
+            }
+        return {"message": {"role": "assistant", "content": "Guardei que gostas de fado."}}
+
+    llm = LlmService(reminders=None, gostos=store, chat_fn=chat_fn)
+    assert llm.chat("Eu gosto muito de fado.") == "Que bom! Vou lembrar-me que gostas de fado."
+    assert [g.valor for g in store.listar("musica")] == ["fado"]
+
+
+def test_text_tool_call_variantes() -> None:
+    from ric.llm.prompt import TOOLS
+    from ric.llm.service import _text_tool_call
+
+    calls = {
+        'Guardar gosto. {"categoria": "musica", "valor": "fado"}': "guardar_gosto",
+        'guardar_gosto {"valor": "fado"}': "guardar_gosto",
+        "listar_lembretes()": "listar_lembretes",
+        "Listar lembretes": None,  # sem JSON nem «_»: pode ser frase normal
+        "Guardado gosto: fado - música": None,
+        "Tens um lembrete às 18:30.": None,
+    }
+    for texto, esperado in calls.items():
+        got = _text_tool_call(texto, TOOLS)
+        assert (got and got["function"]["name"]) == (esperado or None), texto
+
+
+def test_texto_com_tool_nao_oferecida_nao_executa(tmp_path: Path) -> None:
+    # Sem tools oferecidas (saudação), o texto não vira chamada.
+    store = _gostos(tmp_path)
+    llm = LlmService(
+        reminders=None,
+        gostos=store,
+        chat_fn=lambda _m, _t: {
+            "message": {"role": "assistant", "content": 'guardar_gosto {"valor": "x"}'}
+        },
+    )
+    assert "guardar" not in llm.chat("Olá Ric").lower()
+    assert store.listar(None) == []
 
 
 def test_listar_gostos_tool(tmp_path: Path) -> None:
@@ -402,3 +453,357 @@ def test_status_keys() -> None:
     status = llm.status()
     assert "available" in status
     assert "model" in status
+
+
+def test_history_second_turn_gets_first() -> None:
+    from datetime import datetime, timedelta
+
+    seen: list[list[dict]] = []
+    t = [datetime(2026, 12, 2, 20, 15)]
+
+    def chat_fn(messages, tools):
+        seen.append([dict(m) for m in messages])
+        return {"message": {"role": "assistant", "content": f"r{len(seen)}"}}
+
+    llm = LlmService(reminders=None, chat_fn=chat_fn, clock=lambda: t[0])
+    llm.chat("Chamo-me Maria")
+    llm.chat("Como me chamo?")
+    roles = [(m["role"], m["content"]) for m in seen[1][1:]]
+    assert roles == [
+        ("user", "Chamo-me Maria"),
+        ("assistant", "r1"),
+        ("user", "Como me chamo?"),
+    ]
+
+    # Mais de 120 s sem interacção → histórico limpo.
+    t[0] += timedelta(seconds=121)
+    llm.chat("Olá")
+    assert [m["role"] for m in seen[2]] == ["system", "user"]
+
+
+def test_history_skips_tool_turns(tmp_path: Path) -> None:
+    # Com o turno da tool no histórico (só texto), o qwen2.5:3b passava a
+    # responder «foi criado» sem chamar a tool — falsa confirmação.
+    svc = _reminders(tmp_path)
+    seen: list[list[dict]] = []
+
+    def chat_fn(messages, tools):
+        seen.append(messages)
+        if tools and not any(m.get("role") == "tool" for m in messages):
+            return {
+                "message": {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [
+                        {"function": {"name": "criar_lembrete",
+                                      "arguments": {"titulo": "Passear", "hora": "17:00"}}}
+                    ],
+                }
+            }
+        return {"message": {"role": "assistant", "content": "ok"}}
+
+    llm = LlmService(reminders=svc, chat_fn=chat_fn)
+    llm.chat("Olá Ric")
+    llm.chat("Lembra-me de passear às 17:00")
+    llm.chat("Obrigado")
+    assert [m["content"] for m in seen[-1][1:]] == ["Olá Ric", "ok", "Obrigado"]
+
+
+def test_menciona_hora() -> None:
+    from ric.llm.service import _menciona_hora
+
+    com_hora = [
+        "Lembra-me de regar as plantas às 18:30.",
+        "Às 16h.",
+        "às 9",
+        "as 16",
+        "pelas 9 horas",
+        "Lembra-me às quatro da tarde",
+        "à uma",
+        "às nove e meia",
+        "ao meio-dia",
+        "à meia noite",
+        "18.30",
+    ]
+    sem_hora = [
+        "Lembra-me de ligar à Rosa.",
+        "Regar as plantas",
+        "Lembra-me de passear amanhã",
+        "Tenho 3 netos",
+    ]
+    for t in com_hora:
+        assert _menciona_hora(t), t
+    for t in sem_hora:
+        assert not _menciona_hora(t), t
+
+
+def _criar_chat_fn(hora: str):
+    """Modelo que chama criar_lembrete (com a hora dada) quando há tools."""
+
+    def chat_fn(messages, tools):
+        tool_msgs = [m for m in messages if m.get("role") == "tool"]
+        if tools and not tool_msgs:
+            return {
+                "message": {
+                    "role": "assistant",
+                    "content": "",
+                    "tool_calls": [
+                        {"function": {"name": "criar_lembrete",
+                                      "arguments": {"titulo": "Ligar à Rosa", "hora": hora}}}
+                    ],
+                }
+            }
+        body = tool_msgs[-1]["content"] if tool_msgs else ""
+        return {"message": {"role": "assistant",
+                            "content": "A que horas?" if "erro" in body else "Feito."}}
+
+    return chat_fn
+
+
+def test_criar_sem_hora_dita_nao_inventa(tmp_path: Path) -> None:
+    svc = _reminders(tmp_path)
+    llm = LlmService(reminders=svc, chat_fn=_criar_chat_fn("15:00"))
+    assert llm.chat("Lembra-me de ligar à Rosa.") == "A que horas queres que te lembre?"
+    assert svc.list_all() == []
+
+
+def test_hora_na_resposta_seguinte_cria(tmp_path: Path) -> None:
+    # O turno falhado («A que horas?») fica no histórico para «Às 16h.» ter contexto.
+    svc = _reminders(tmp_path)
+    seen: list[list[dict]] = []
+    inner = _criar_chat_fn("16:00")
+
+    def chat_fn(messages, tools):
+        seen.append(messages)
+        return inner(messages, tools)
+
+    from datetime import datetime
+
+    llm = LlmService(reminders=svc, chat_fn=chat_fn, clock=lambda: datetime(2026, 12, 3, 10, 0))
+    llm.chat("Lembra-me de ligar à Rosa.")
+    assert llm.chat("Às 16h.") == "Combinado, lembro-te de ligar à Rosa às 16:00."
+    assert [(r.titulo, r.hora) for r in svc.list_all()] == [("Ligar à Rosa", "16:00")]
+    contents = [m.get("content") for m in seen[-1]]
+    assert "Lembra-me de ligar à Rosa." in contents
+    assert "A que horas queres que te lembre?" in contents
+
+
+def test_resposta_vazia_repete_uma_vez() -> None:
+    # qwen2.5:3b às vezes devolve 1 token vazio (done=stop): tentar outra vez.
+    respostas = iter(["", "Olá!"])
+    llm = LlmService(
+        reminders=None,
+        chat_fn=lambda _m, _t: {"message": {"role": "assistant", "content": next(respostas)}},
+    )
+    assert llm.chat("Olá Ric") == "Olá!"
+
+
+def test_hora_relativa() -> None:
+    from datetime import timedelta
+
+    from ric.llm.service import _hora_relativa
+
+    casos = {
+        "Cria para daqui uma hora": timedelta(hours=1),
+        "lembra-me daqui a 20 minutos": timedelta(minutes=20),
+        "daqui a meia hora": timedelta(minutes=30),
+        "dentro de duas horas e meia": timedelta(hours=2, minutes=30),
+        "em 10 min": timedelta(minutes=10),
+        "daqui a três horas": timedelta(hours=3),
+        "Lembra-me às 16h": None,
+        "Lembra-me de ligar à Rosa": None,
+        "daqui a 30 horas": None,  # > 24 h: não aceitar
+    }
+    for texto, esperado in casos.items():
+        assert _hora_relativa(texto) == esperado, texto
+
+
+def test_criar_hora_relativa_usa_relogio_e_e_unico(tmp_path: Path) -> None:
+    from datetime import datetime
+
+    svc = _reminders(tmp_path)
+    agora = datetime(2026, 12, 3, 17, 40)
+    # O modelo manda uma hora errada; o backend calcula a partir do relógio.
+    llm = LlmService(reminders=svc, chat_fn=_criar_chat_fn("15:00"), clock=lambda: agora)
+    reply = llm.chat("Lembra-me de ligar à Rosa daqui a uma hora")
+    assert reply == "Combinado, lembro-te de ligar à Rosa às 18:40."
+    [item] = svc.list_all()
+    assert item.proximo_em == "2026-12-03T18:40:00"
+    assert item.hora == "18:40"
+    assert item.diario is False
+
+
+def test_criar_titulo_inventado_rejeita(tmp_path: Path) -> None:
+    # «Cria para daqui uma hora» → o 3b inventava «Beber água».
+    svc = _reminders(tmp_path)
+
+    def chat_fn(messages, tools):
+        if tools and not any(m.get("role") == "tool" for m in messages):
+            return {"message": {"role": "assistant", "content": "", "tool_calls": [
+                {"function": {"name": "criar_lembrete",
+                              "arguments": {"titulo": "Beber água", "hora": "20:00"}}}]}}
+        return {"message": {"role": "assistant", "content": messages[-1]["content"]}}
+
+    llm = LlmService(reminders=svc, chat_fn=chat_fn)
+    reply = llm.chat("Cria para daqui uma hora")
+    assert "O que queres que te lembre?" in reply
+    assert svc.list_all() == []
+
+
+def test_criar_devolve_frase_com_hora_real(tmp_path: Path) -> None:
+    from datetime import datetime
+
+    # O modelo inventa 21:20; a frase dita vem da tool, com a hora real.
+    svc = _reminders(tmp_path)
+    calls: list[object] = []
+    inner = _criar_chat_fn("21:20")
+
+    def chat_fn(messages, tools):
+        calls.append(tools)
+        return inner(messages, tools)
+
+    llm = LlmService(reminders=svc, chat_fn=chat_fn, clock=lambda: datetime(2026, 12, 3, 19, 2))
+    reply = llm.chat("Lembra-me de ligar à Rosa daqui a 20 minutos")
+    assert reply == "Combinado, lembro-te de ligar à Rosa às 19:22."
+    assert len(calls) == 1  # sem 2.ª chamada ao modelo
+
+
+def test_depois_de_pergunta_proxima_frase_tem_tools(tmp_path: Path) -> None:
+    # «O que queres que te lembre?» → «De beber chá.» não tem hints de lembrete.
+    svc = _reminders(tmp_path)
+    seen: list[object] = []
+
+    def chat_fn(messages, tools):
+        seen.append(tools)
+        return {"message": {"role": "assistant", "content": "", "tool_calls": [
+            {"function": {"name": "criar_lembrete",
+                          "arguments": {"titulo": "Gato", "hora": "20:00"}}}]}}
+
+    llm = LlmService(reminders=svc, chat_fn=chat_fn)
+    assert llm.chat("Cria para daqui uma hora") == "O que queres que te lembre?"
+    llm.chat("De beber chá.")
+    assert seen[-1] is not None
+
+
+def test_pergunta_respondida_sai_do_historico(tmp_path: Path) -> None:
+    svc = _reminders(tmp_path)
+    seen: list[list[dict]] = []
+    inner = _criar_chat_fn("16:00")
+
+    def chat_fn(messages, tools):
+        seen.append(messages)
+        return inner(messages, tools) if tools else {
+            "message": {"role": "assistant", "content": "ok"}}
+
+    llm = LlmService(reminders=svc, chat_fn=chat_fn)
+    llm.chat("Lembra-me de ligar à Rosa.")  # → «A que horas…?»
+    llm.chat("Às 16h.")  # cria
+    llm.chat("Obrigado")
+    assert [m["content"] for m in seen[-1][1:]] == ["Obrigado"]
+
+
+def _criar_fixo(titulo: str, hora: str):
+    def chat_fn(messages, tools):
+        return {"message": {"role": "assistant", "content": "", "tool_calls": [
+            {"function": {"name": "criar_lembrete",
+                          "arguments": {"titulo": titulo, "hora": hora}}}]}}
+    return chat_fn
+
+
+def test_lembrete_por_voz_e_unico_por_defeito(tmp_path: Path) -> None:
+    from datetime import datetime
+
+    svc = _reminders(tmp_path)
+    agora = datetime(2026, 12, 3, 19, 0)
+    llm = LlmService(reminders=svc, chat_fn=_criar_fixo("Jantar", "20:00"), clock=lambda: agora)
+    assert llm.chat("Lembra-me de jantar às 20h") == "Combinado, lembro-te de jantar às 20:00."
+    assert svc.list_all()[0].diario is False
+
+
+def test_lembrete_todos_os_dias_e_diario(tmp_path: Path) -> None:
+    from datetime import datetime
+
+    svc = _reminders(tmp_path)
+    agora = datetime(2026, 12, 3, 19, 0)
+    llm = LlmService(reminders=svc, chat_fn=_criar_fixo("Beber água", "15:00"), clock=lambda: agora)
+    reply = llm.chat("Lembra-me de beber água todos os dias às 15h")
+    assert reply == "Combinado, lembro-te de beber água todos os dias às 15:00."
+    assert svc.list_all()[0].diario is True
+
+
+def test_lembrete_amanha_diz_amanha(tmp_path: Path) -> None:
+    from datetime import datetime
+
+    svc = _reminders(tmp_path)
+    agora = datetime(2026, 12, 3, 19, 0)  # 9:00 já passou → amanhã
+    llm = LlmService(reminders=svc, chat_fn=_criar_fixo("Ir ao café", "09:00"), clock=lambda: agora)
+    assert llm.chat("Lembra-me de ir ao café às 9h") == "Combinado, lembro-te de ir ao café amanhã às 09:00."
+
+
+def test_titulo_sem_de_inicial(tmp_path: Path) -> None:
+    svc = _reminders(tmp_path)
+
+    def chat_fn(messages, tools):
+        return {"message": {"role": "assistant", "content": "", "tool_calls": [
+            {"function": {"name": "criar_lembrete",
+                          "arguments": {"titulo": "De beber chá", "hora": "20:00"}}}]}}
+
+    llm = LlmService(reminders=svc, chat_fn=chat_fn)
+    assert llm.chat("Lembra-me de beber chá às 20h") == "Combinado, lembro-te de beber chá às 20:00."
+
+
+def test_medicacao_recusada_antes_de_perguntar_hora(tmp_path: Path) -> None:
+    svc = _reminders(tmp_path)
+    replies = iter(["Isso só o cuidador pode marcar."])
+
+    def chat_fn(messages, tools):
+        if messages[-1]["role"] == "tool":
+            return {"message": {"role": "assistant", "content": next(replies)}}
+        return {"message": {"role": "assistant", "content": "", "tool_calls": [
+            {"function": {"name": "criar_lembrete",
+                          "arguments": {"titulo": "Tomar comprimido", "hora": "09:00"}}}]}}
+
+    llm = LlmService(reminders=svc, chat_fn=chat_fn)
+    assert "cuidador" in llm.chat("Lembra-me de tomar o comprimido")
+    assert svc.list_all() == []
+
+
+def test_history_keeps_last_six() -> None:
+    seen: list[list[dict]] = []
+
+    def chat_fn(messages, tools):
+        seen.append(messages)
+        return {"message": {"role": "assistant", "content": "ok"}}
+
+    llm = LlmService(reminders=None, chat_fn=chat_fn)
+    for i in range(5):
+        llm.chat(f"msg {i}")
+    assert len(seen[-1]) == 1 + 6 + 1
+    assert seen[-1][1]["content"] == "msg 1"
+
+
+def test_system_prompt_has_date() -> None:
+    from datetime import datetime
+
+    seen: list[str] = []
+
+    def chat_fn(messages, tools):
+        seen.append(messages[0]["content"])
+        return {"message": {"role": "assistant", "content": "ok"}}
+
+    llm = LlmService(
+        reminders=None,
+        chat_fn=chat_fn,
+        clock=lambda: datetime(2026, 12, 2, 20, 15),
+    )
+    llm.chat("Que dia é hoje?")
+    assert "Agora: quarta-feira, 2 de dezembro de 2026, 20:15." in seen[0]
+
+
+def test_select_tools_word_boundaries() -> None:
+    assert select_tools("Gosto muito de cada criança") is not None  # gosto
+    assert select_tools("A criança está a brincar") is None
+    assert select_tools("Tenho médico amanhã") is not None
+    assert select_tools("Tenho consulta às 10") is not None
+    assert select_tools("Quais são os meus comprimidos?") is not None
+    assert select_tools("A minha comida preferida") is not None

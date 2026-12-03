@@ -34,7 +34,7 @@ class Settings:
     stt_language: str = "pt"
     ollama_url: str = "http://127.0.0.1:11434"
     llm_model: str = "qwen2.5:3b"
-    llm_timeout: float = 90.0
+    llm_timeout: float = 20.0
     wake_enabled: bool = True
     wake_model: Path | None = None
     wake_threshold: float = 0.5
@@ -106,7 +106,7 @@ class Settings:
                 or "qwen2.5:3b"
             ).strip()
             or "qwen2.5:3b",
-            llm_timeout=float(os.environ.get("RIC_LLM_TIMEOUT", "90")),
+            llm_timeout=float(os.environ.get("RIC_LLM_TIMEOUT", "20")),
             wake_enabled=wake_enabled,
             wake_model=wake_model,
             wake_threshold=float(os.environ.get("RIC_WAKE_THRESHOLD", "0.5")),
