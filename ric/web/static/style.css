@@ -269,15 +269,15 @@ body {
   transform: scaleY(0.08);
 }
 
-/* Mola ligeira: a forma passa um pouco e assenta (mais vivo do que ease) */
+/* Abranda no fim (ease-out exponencial): suave, sem passar do tamanho final */
 .eye ellipse {
-  transition: cx 0.5s cubic-bezier(0.34, 1.4, 0.64, 1), cy 0.5s cubic-bezier(0.34, 1.4, 0.64, 1), rx 0.5s cubic-bezier(0.34, 1.4, 0.64, 1), ry 0.5s cubic-bezier(0.34, 1.4, 0.64, 1),
+  transition: cx 0.5s cubic-bezier(0.16, 1, 0.3, 1), cy 0.5s cubic-bezier(0.16, 1, 0.3, 1), rx 0.5s cubic-bezier(0.16, 1, 0.3, 1), ry 0.5s cubic-bezier(0.16, 1, 0.3, 1),
     transform 1.15s cubic-bezier(0.37, 0.05, 0.2, 1);
 }
 
 .eye path,
 .mouth path {
-  transition: d 0.5s cubic-bezier(0.34, 1.4, 0.64, 1);
+  transition: d 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .eye-oval,
@@ -419,9 +419,9 @@ body {
 .face[data-expression="sleepy"] .face-svg { animation: m-sleepy 4.5s ease-in-out infinite; }
 .face[data-expression="alert"] .face-svg { animation: m-alert 0.9s ease-in-out infinite alternate; }
 
-/* Troca de expressão: salto elástico curto */
+/* Troca de expressão: pequeno crescer suave */
 .face.is-popping {
-  animation: m-pop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: m-pop 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Pormenores dentro da cara (só enquanto a expressão está activa) */
@@ -431,7 +431,7 @@ body {
 
 .face[data-expression="confused"] .mouth.on {
   transform-origin: 50% 50%;
-  animation: mouth-wobble 1.2s ease-in-out infinite alternate;
+  animation: mouth-twist 1.2s ease-in-out infinite alternate;
 }
 
 .face[data-expression="music"] .mouth.on,
@@ -441,9 +441,8 @@ body {
 }
 
 @keyframes m-pop {
-  0% { transform: scale(0.95, 1.04); }
-  60% { transform: scale(1.03, 0.98); }
-  100% { transform: scale(1); }
+  from { transform: scale(0.97); }
+  to { transform: scale(1); }
 }
 
 @keyframes m-float {
@@ -531,7 +530,7 @@ body {
   50% { opacity: 0.9; }
 }
 
-@keyframes mouth-wobble {
+@keyframes mouth-twist {
   from { transform: rotate(-6deg); }
   to { transform: rotate(6deg); }
 }

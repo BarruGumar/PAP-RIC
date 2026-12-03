@@ -452,7 +452,7 @@
     }, wait)
   }
 
-  // Pequeno salto elástico a cada troca de expressão (reinicia a animação CSS).
+  // Pequeno crescer suave a cada troca de expressão (reinicia a animação CSS).
   const popFace = () => {
     faceEl.classList.remove("is-popping")
     void faceEl.offsetWidth
