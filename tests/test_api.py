@@ -84,6 +84,49 @@ def test_medicamento_forbidden_without_caregiver(http_server) -> None:
     assert payload["ok"] is False
 
 
+def _alerta_com_resposta(http_server, ouvido: str):
+    import base64
+
+    from ric.voice.stt import SpeechToText
+
+    base, app = http_server
+    item = app.reminders.create(titulo="Beber água", hora="15:00", tipo="tarefa")
+    app.events.set_state("alert")
+    eventos: list[dict] = []
+    app.events.subscribe(eventos.append)
+    app.session.stt = SpeechToText(backend=lambda _p: ouvido)
+    audio_b64 = base64.b64encode(b"RIFF-fake").decode("ascii")
+    status, payload = _request(
+        base,
+        "/api/v1/voice/alert-reply",
+        {"reminder_id": item.id, "audio_base64": audio_b64},
+        method="POST",
+    )
+    return status, payload, eventos, app
+
+
+def test_alerta_ja_fiz_por_voz_confirma(http_server) -> None:
+    status, payload, eventos, app = _alerta_com_resposta(http_server, "Já fiz.")
+    assert status == 200
+    assert payload["data"]["acao"] == "confirmar"
+    assert any(e.get("type") == "reminder_confirmed" for e in eventos)
+    assert app.events.state == "idle"
+
+
+def test_alerta_adia_por_voz(http_server) -> None:
+    status, payload, eventos, _app = _alerta_com_resposta(http_server, "Mais tarde")
+    assert payload["data"]["acao"] == "adiar"
+    assert any(e.get("type") == "reminder_snoozed" for e in eventos)
+
+
+def test_alerta_resposta_nao_percebida_nao_muda_nada(http_server) -> None:
+    status, payload, eventos, app = _alerta_com_resposta(http_server, "Sim")
+    assert status == 200
+    assert payload["data"]["acao"] is None
+    assert not any(e.get("type") in ("reminder_confirmed", "reminder_snoozed") for e in eventos)
+    assert app.events.state == "alert"
+
+
 def test_voice_wake_and_utterance(http_server) -> None:
     import base64
 
@@ -117,6 +160,20 @@ def test_voice_wake_and_utterance(http_server) -> None:
     assert payload["data"]["text"] == "beber água"
     assert payload["data"]["reply"] == "Ok, beber água"
     assert payload["data"]["state"] == "idle"
+
+    assert payload["data"]["follow_up_s"] == 4.0
+
+    # Escuta contínua: o browser pede «wake» sem wake word e envia a resposta.
+    status, payload = _request(base, "/api/v1/voice/wake", {"follow_up": True}, method="POST")
+    assert payload["data"]["state"] == "listening"
+    status, payload = _request(
+        base,
+        "/api/v1/voice/utterance",
+        {"audio_base64": audio_b64, "content_type": "audio/wav"},
+        method="POST",
+    )
+    assert status == 200
+    assert payload["data"]["reply"] == "Ok, beber água"
 
     status, health = _request(base, "/api/v1/health")
     assert status == 200

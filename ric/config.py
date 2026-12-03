@@ -39,6 +39,10 @@ class Settings:
     wake_model: Path | None = None
     wake_threshold: float = 0.5
     wake_debounce_s: float = 1.5
+    # Conversa contínua (escuta sem wake word depois da resposta).
+    follow_up_question_s: float = 8.0
+    follow_up_s: float = 4.0
+    follow_up_max_turns: int = 6
 
     @property
     def db_path(self) -> Path:
@@ -111,4 +115,7 @@ class Settings:
             wake_model=wake_model,
             wake_threshold=float(os.environ.get("RIC_WAKE_THRESHOLD", "0.5")),
             wake_debounce_s=float(os.environ.get("RIC_WAKE_DEBOUNCE_S", "1.5")),
+            follow_up_question_s=float(os.environ.get("RIC_FOLLOWUP_QUESTION_S", "8")),
+            follow_up_s=float(os.environ.get("RIC_FOLLOWUP_S", "4")),
+            follow_up_max_turns=int(os.environ.get("RIC_FOLLOWUP_MAX_TURNS", "6")),
         )

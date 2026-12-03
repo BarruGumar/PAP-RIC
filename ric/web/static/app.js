@@ -67,6 +67,14 @@
   const MAX_RECORD_SEC = 15
   const SILENCE_RMS = 0.012
   const TRIM_PAD_SEC = 0.16
+  // Conversa contínua: depois da resposta falada, ouvir sem wake word.
+  let followUp = null // { playId, seconds } da resposta que está a tocar
+  let followUpNoSpeechSec = 0 // >0 = gravação de escuta contínua (cancela se ninguém falar)
+  const FOLLOW_UP_DELAY_MS = 250 // depois do fim do áudio (evita apanhar o eco)
+  // Resposta falada a um alerta («já fiz» / «adia»), sem LLM.
+  let alertListen = null // { playId, reminderId } do alerta que está a tocar
+  let alertReplyId = null // >0 = a gravação actual é resposta a este alerta
+  const ALERT_REPLY_SEC = 8
   const ttsPlayer = document.getElementById("tts-player")
   ttsPlayer.volume = 0.85
 
@@ -106,8 +114,60 @@
     }
   }
 
+  // Bip curto e suave: «estou à escuta» (sem ficheiro de áudio).
+  const playBeep = () =>
+    new Promise((resolve) => {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)()
+        const osc = ctx.createOscillator()
+        const gain = ctx.createGain()
+        osc.type = "sine"
+        osc.frequency.value = 880
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime)
+        gain.gain.exponentialRampToValueAtTime(0.15, ctx.currentTime + 0.02)
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.14)
+        osc.connect(gain)
+        gain.connect(ctx.destination)
+        osc.start()
+        osc.stop(ctx.currentTime + 0.15)
+        // Esperar o bip acabar antes de abrir o micro (não gravar o bip).
+        setTimeout(() => {
+          ctx.close().catch(() => {})
+          resolve()
+        }, 220)
+      } catch {
+        resolve()
+      }
+    })
+
+  const maybeStartFollowUp = () => {
+    const al = alertListen
+    alertListen = null
+    if (al && al.playId === lastPlayedKey && activeAlertId === al.reminderId) {
+      setTimeout(async () => {
+        if (recording || activeAlertId !== al.reminderId) return
+        await playBeep()
+        if (recording || activeAlertId !== al.reminderId) return
+        startRecording({ alertReplyId: al.reminderId, noSpeechSec: ALERT_REPLY_SEC })
+      }, FOLLOW_UP_DELAY_MS)
+      return
+    }
+    const fu = followUp
+    followUp = null
+    if (!fu || fu.playId !== lastPlayedKey || !(fu.seconds > 0)) return
+    setTimeout(async () => {
+      if (recording || activeAlertId) return
+      await playBeep()
+      if (recording || activeAlertId) return
+      startRecording({ followUp: true, noSpeechSec: fu.seconds })
+    }, FOLLOW_UP_DELAY_MS)
+  }
+
   ttsPlayer.addEventListener("ended", () => {
-    if (!pendingAudioMsg) return
+    if (!pendingAudioMsg) {
+      maybeStartFollowUp()
+      return
+    }
     const next = pendingAudioMsg
     pendingAudioMsg = null
     startTts(next)
@@ -524,6 +584,9 @@
   }
 
   const showAlert = (reminder) => {
+    // O alerta manda: parar escuta contínua / gravação em curso.
+    followUp = null
+    cancelRecording()
     activeAlertId = reminder.id
     alertTitle.textContent = reminder.titulo
     const alertTime = document.getElementById("alert-time")
@@ -541,6 +604,8 @@
   }
 
   const hideAlert = () => {
+    alertListen = null
+    if (alertReplyId) cancelRecording()
     activeAlertId = null
     stopAlertAudio()
     alertPanel.classList.add("hidden")
@@ -602,6 +667,9 @@
       }
       if (msg.type === "alert" && msg.reminder) {
         showAlert(msg.reminder)
+        if (msg.audio_url && msg.play_id) {
+          alertListen = { playId: msg.play_id, reminderId: msg.reminder.id }
+        }
         playAlertAudio(msg)
       }
       if (msg.type === "reminder_confirmed" || msg.type === "reminder_snoozed") {
@@ -617,10 +685,9 @@
       if (msg.type === "assistant_reply" && typeof msg.text === "string") {
         heardEl.textContent = msg.text || heardEl.textContent
         if (msg.audio_url) {
-          playAlertAudio({
-            audio_url: msg.audio_url,
-            play_id: msg.play_id || `reply-${Date.now()}`,
-          })
+          const playId = msg.play_id || `reply-${Date.now()}`
+          followUp = { playId, seconds: Number(msg.follow_up_s) || 0 }
+          playAlertAudio({ audio_url: msg.audio_url, play_id: playId })
         }
       }
       if (msg.type === "stt_error" && msg.error) {
@@ -770,9 +837,48 @@
     btnTalk.setAttribute("aria-label", "Falar")
   }
 
-  const finishRecording = async () => {
+  // Fim silencioso da escuta (contínua sem fala, ou alerta a chegar).
+  const cancelRecording = () => {
     if (!recording) return
     recording = false
+    followUpNoSpeechSec = 0
+    alertReplyId = null
+    resetTalkButton()
+    stopMicHardware()
+    pcmChunks = []
+    speechHeard = false
+    silenceSamples = 0
+    speechSamples = 0
+    api("/api/v1/voice/cancel", { method: "POST", body: "{}" }).catch(() => {})
+    heardEl.textContent = "" // não deixar «A ouvir…» no ecrã já em espera
+    setFace(activeAlertId ? "alert" : "idle")
+  }
+
+  // Envia a resposta falada ao alerta; o servidor confirma/adia (WS fecha o painel).
+  const sendAlertReply = async (reminderId, samples) => {
+    try {
+      const audio_base64 = bytesToBase64(encodeWav(samples, 16000))
+      const data = await api("/api/v1/voice/alert-reply", {
+        method: "POST",
+        body: JSON.stringify({ reminder_id: reminderId, audio_base64 }),
+      })
+      if (!data.acao && activeAlertId === reminderId) {
+        heardEl.textContent = "Não percebi. Toca em «Já fiz» ou «Adiar»."
+        setFace("alert")
+      }
+    } catch (err) {
+      heardEl.textContent = err.message || "Erro ao reconhecer a voz."
+      if (activeAlertId) setFace("alert")
+    }
+  }
+
+  const finishRecording = async () => {
+    if (!recording) return
+    const wasFollowUp = followUpNoSpeechSec > 0
+    const replyTo = alertReplyId
+    alertReplyId = null
+    recording = false
+    followUpNoSpeechSec = 0
     resetTalkButton()
     stopMicHardware()
     const chunks = pcmChunks
@@ -782,7 +888,7 @@
     speechSamples = 0
     if (!chunks.length) {
       await api("/api/v1/voice/cancel", { method: "POST", body: "{}" }).catch(() => {})
-      heardEl.textContent = "Não gravei áudio."
+      if (!wasFollowUp) heardEl.textContent = "Não gravei áudio."
       return
     }
     let samples = mergeChunks(chunks)
@@ -793,8 +899,14 @@
     const durationSec = samples.length / 16000
     if (durationSec < MIN_SPEECH_SEC) {
       await api("/api/v1/voice/cancel", { method: "POST", body: "{}" }).catch(() => {})
-      heardEl.textContent = "Fala um pouco mais."
-      setFace("idle")
+      // Na escuta contínua, ruído curto não merece «Fala um pouco mais».
+      if (!wasFollowUp) heardEl.textContent = "Fala um pouco mais."
+      setFace(activeAlertId ? "alert" : "idle")
+      return
+    }
+    if (replyTo) {
+      heardEl.textContent = "A reconhecer…"
+      await sendAlertReply(replyTo, samples)
       return
     }
     heardEl.textContent = "A reconhecer…"
@@ -815,12 +927,13 @@
           ? `Ouvi: ${data.text}`
           : "Não percebi. Tenta outra vez."
       }
-      // Fallback se o WS falhar a meio do turno (play_id estável evita eco).
+      // Fallback se o WS falhar a meio do turno (play_id igual ao do WS evita eco).
       if (data.audio_url) {
-        playAlertAudio({
-          audio_url: data.audio_url,
-          play_id: data.play_id || `reply-http-${Date.now()}`,
-        })
+        const playId = data.play_id || `reply-http-${Date.now()}`
+        if (!followUp && playId !== lastPlayedKey) {
+          followUp = { playId, seconds: Number(data.follow_up_s) || 0 }
+        }
+        playAlertAudio({ audio_url: data.audio_url, play_id: playId })
       }
     } catch (err) {
       heardEl.textContent = err.message || "Erro ao reconhecer a voz."
@@ -844,7 +957,13 @@
       silenceSamples = 0
       return
     }
-    if (!speechHeard) return
+    if (!speechHeard) {
+      // Escuta contínua e ninguém falou: volta a esperar pela wake word.
+      if (followUpNoSpeechSec > 0 && recorded / sampleRate >= followUpNoSpeechSec) {
+        cancelRecording()
+      }
+      return
+    }
     silenceSamples += n
     const speechSec = speechSamples / sampleRate
     const silenceSec = silenceSamples / sampleRate
@@ -854,14 +973,24 @@
   }
 
   const startRecording = async (opts = {}) => {
-    if (recording || activeAlertId) return
-    const fromWake = Boolean(opts.fromWake)
+    const replyTo = opts.alertReplyId || null
+    if (recording) return
+    // Com alerta activo só se grava a resposta a esse alerta.
+    if (activeAlertId && activeAlertId !== replyTo) return
+    const fromWake = Boolean(opts.fromWake) || Boolean(replyTo) // sem POST /wake
+    const isFollowUp = Boolean(opts.followUp)
     recording = true
+    alertReplyId = replyTo
+    followUpNoSpeechSec = isFollowUp || replyTo ? Number(opts.noSpeechSec) || 0 : 0
     speechHeard = false
     silenceSamples = 0
     speechSamples = 0
     closeControls()
-    heardEl.textContent = "A ouvir… paro sozinho quando acabares (ou toca em Parar)"
+    heardEl.textContent = replyTo
+      ? "A ouvir… diz «já fiz» ou «adia»"
+      : isFollowUp
+        ? "A ouvir… podes responder"
+        : "A ouvir… paro sozinho quando acabares (ou toca em Parar)"
     btnTalk.classList.add("recording")
     btnTalk.textContent = "Parar"
     btnTalk.setAttribute("aria-label", "Parar e enviar")
@@ -880,8 +1009,10 @@
         return
       }
       // Wake contínuo já publicou wake_detected; o botão ainda faz POST /wake.
+      // Escuta contínua: POST /wake com follow_up (servidor sem wake_detected).
       if (!fromWake) {
-        api("/api/v1/voice/wake", { method: "POST", body: "{}" }).catch(() => {})
+        const body = JSON.stringify(isFollowUp ? { follow_up: true } : {})
+        api("/api/v1/voice/wake", { method: "POST", body }).catch(() => {})
       }
       // Não forçar 16 kHz no AudioContext (muitos browsers ignoram / distorcem).
       audioContext = new (window.AudioContext || window.webkitAudioContext)()

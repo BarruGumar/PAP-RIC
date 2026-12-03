@@ -38,4 +38,6 @@ Deve funcionar offline nas funções essenciais.
 
 App nova `ric/`: Piper TTS; botão **Falar** → Whisper STT → Ollama (`qwen2.5:3b`) → resposta falada; tools ler lembretes. Wake-word contínuo «RIC» ainda não.
 
+**Conversa contínua (2026-12-03):** depois de responder, o RIC faz um bip e fica à escuta sem wake word (~8 s após uma pergunta, ~4 s após uma resposta normal). Ver [`docs/CONVERSA-CONTINUA.md`](../CONVERSA-CONTINUA.md).
+
 O reconhecimento no navegador enviava o áudio à Google e saiu. A análise do orientador (Piper tugão, faster-whisper, Kokoro) está em [`docs/FEEDBACK-ORIENTADOR.md`](../FEEDBACK-ORIENTADOR.md). Um Qwen que ouve áudio foi investigado em 2026-10-16 e não entra. A nota está em [`docs/TABELA-LLMS.md`](../TABELA-LLMS.md).

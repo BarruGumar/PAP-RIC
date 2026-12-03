@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import json
 import mimetypes
 import threading
@@ -14,7 +15,9 @@ from ric.config import Settings
 from ric.core.events import EventBus
 from ric.db.connection import Database
 from ric.db.gostos import GostosStore
+from ric.reminders.models import Reminder
 from ric.reminders.service import ReminderPermissionError, ReminderService
+from ric.reminders.voz import interpretar_resposta
 from ric.llm import LlmService
 from ric.voice import VoiceService
 from ric.voice.session import VoiceSession
@@ -26,6 +29,7 @@ from ric.web.ws import WsHub, accept_key, decode_frames, encode_text
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 MAX_BODY_BYTES = 10 * 1024 * 1024
+SNOOZE_MINUTES = 10  # botão «Adiar» e «adia» por voz
 
 
 class RicApp:
@@ -64,6 +68,9 @@ class RicApp:
             stt=self.stt,
             llm=self.llm,
             tts=self.voice,
+            follow_up_question_s=settings.follow_up_question_s,
+            follow_up_s=settings.follow_up_s,
+            follow_up_max_turns=settings.follow_up_max_turns,
         )
         detector = try_create_detector(settings)
         self.wake = WakeWordService(
@@ -89,6 +96,38 @@ class RicApp:
             self.events.set_state("speaking")
         else:
             self.events.set_state("alert")
+
+    def confirm_reminder(self, rid: int) -> Reminder:
+        """«Já fiz» — botão ou voz."""
+        item = self.reminders.confirm(rid)
+        self.events.set_state("idle")
+        self.events.publish({"type": "reminder_confirmed", "reminder": item.to_dict()})
+        return item
+
+    def snooze_reminder(self, rid: int, minutes: int) -> Reminder:
+        """«Adiar» — botão ou voz."""
+        item = self.reminders.snooze(rid, minutes=minutes)
+        self.events.set_state("idle")
+        self.events.publish({"type": "reminder_snoozed", "reminder": item.to_dict()})
+        return item
+
+    def say_reply(self, texto: str) -> None:
+        """Frase curta falada (sem conversa contínua a seguir)."""
+        payload: dict[str, Any] = {
+            "type": "assistant_reply",
+            "text": texto,
+            "audio_url": None,
+            "follow_up_s": 0,
+        }
+        try:
+            wav = self.voice.synthesize_alert(texto, stem="reply")
+        except Exception as exc:  # noqa: BLE001
+            wav = None
+            print(f"[RIC] TTS falhou: {exc}", flush=True)
+        if wav is not None:
+            payload["audio_url"] = f"/api/v1/tts/{wav.name}"
+            payload["play_id"] = f"reply-{wav.stem}"
+        self.events.publish(payload)
 
     def _on_reminder_from_llm(self, reminder: dict) -> None:
         """Actualiza a UI quando o LLM cria um lembrete por voz."""
@@ -337,22 +376,40 @@ def make_handler(app: RicApp) -> type[BaseHTTPRequestHandler]:
                     return
                 if path.startswith("/api/v1/reminders/") and path.endswith("/confirm"):
                     rid = int(path.split("/")[4])
-                    item = app.reminders.confirm(rid)
-                    app.events.set_state("idle")
-                    app.events.publish(
-                        {"type": "reminder_confirmed", "reminder": item.to_dict()}
-                    )
+                    item = app.confirm_reminder(rid)
                     self._json(200, {"ok": True, "error": None, "data": item.to_dict()})
                     return
                 if path.startswith("/api/v1/reminders/") and path.endswith("/snooze"):
                     rid = int(path.split("/")[4])
-                    minutes = int(body.get("minutes", 10))
-                    item = app.reminders.snooze(rid, minutes=minutes)
-                    app.events.set_state("idle")
-                    app.events.publish(
-                        {"type": "reminder_snoozed", "reminder": item.to_dict()}
-                    )
+                    minutes = int(body.get("minutes", SNOOZE_MINUTES))
+                    item = app.snooze_reminder(rid, minutes)
                     self._json(200, {"ok": True, "error": None, "data": item.to_dict()})
+                    return
+                if path == "/api/v1/voice/alert-reply":
+                    # Resposta falada ao alerta («já fiz» / «adia») — sem LLM.
+                    if app.events.state not in ("alert", "speaking"):
+                        raise ValueError("Não há alerta activo.")
+                    rid = int(body.get("reminder_id", 0))
+                    audio_b64 = str(body.get("audio_base64", "")).strip()
+                    if not audio_b64:
+                        raise ValueError("audio_base64 é obrigatório")
+                    raw = base64.b64decode(audio_b64, validate=True)
+                    texto = app.session.stt.transcribe_bytes(raw, suffix=".wav")
+                    acao = interpretar_resposta(texto)
+                    print(f"[RIC] resposta ao alerta: {texto!r} -> {acao}", flush=True)
+                    app.events.publish({"type": "transcript", "text": texto})
+                    if acao == "confirmar":
+                        app.confirm_reminder(rid)
+                        app.say_reply("Muito bem, fica registado.")
+                    elif acao == "adiar":
+                        app.snooze_reminder(rid, SNOOZE_MINUTES)
+                        app.say_reply(
+                            f"Está bem, volto a lembrar-te daqui a {SNOOZE_MINUTES} minutos."
+                        )
+                    self._json(
+                        200,
+                        {"ok": True, "error": None, "data": {"text": texto, "acao": acao}},
+                    )
                     return
                 if path == "/api/v1/voice/preview":
                     # Ouvir TTS (afinar voz) — não é STT
@@ -416,7 +473,11 @@ def make_handler(app: RicApp) -> type[BaseHTTPRequestHandler]:
                     )
                     return
                 if path == "/api/v1/voice/wake":
-                    app.wake.trigger_manual()
+                    if body.get("follow_up"):
+                        # Escuta contínua: o browser já está a gravar.
+                        app.session.on_wake(follow_up=True)
+                    else:
+                        app.wake.trigger_manual()
                     self._json(
                         200,
                         {
@@ -458,6 +519,8 @@ def make_handler(app: RicApp) -> type[BaseHTTPRequestHandler]:
                                 "text": text,
                                 "reply": app.session.last_reply,
                                 "audio_url": app.session.last_audio_url,
+                                "play_id": app.session.last_play_id,
+                                "follow_up_s": app.session.last_follow_up_s,
                                 "state": app.events.state,
                             },
                         },

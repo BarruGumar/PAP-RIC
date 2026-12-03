@@ -239,6 +239,7 @@ Pessoa  ↔  Ecrã tactile kiosk (rosto SVG estilo EVE + lab de expressões; tex
 | Qwen com entrada de áudio | Investigado em 2026-10-16. Fica de fora: não corre no Ollama, pede GPU. Nota em `docs/TABELA-LLMS.md` |
 | Comparação opcional | `qwen2.5:7b` se a RAM chegar; `llama3.2:3b` / `qwen2.5:1.5b` se o 3B for fraco. A AMALIA-9B entra no teste a pedido do orientador. Só substitui o Qwen se agendar e couber. Ver `docs/FEEDBACK-ORIENTADOR.md` |
 | Tools LLM P1 | Ler + **criar/apagar** lembretes não médicos; música, história, guardar gosto; **não** meds/críticos; Telegram ≠ tool |
+| Conversa contínua (2026-12-03) | Após a resposta: bip + escuta sem wake word (~8 s após pergunta, ~4 s senão); pára com silêncio, despedida ou 6 turnos. Alertas respondem-se por voz («já fiz»/«adia») **sem LLM**; «sim» solto não confirma |
 | Lembretes por voz (2026-12-03) | Backend valida o que o 3b não garante: hora e título têm de ser **ditos** pela pessoa (senão pergunta); horas relativas («daqui a uma hora») calculadas pelo relógio; **único por defeito**, diário só com «todos os dias»; confirmações/perguntas/recusa de medicação são **frases fixas**. Detalhe em [`docs/codigo/ric_llm.md`](docs/codigo/ric_llm.md) |
 | Cloud LLM | Não no núcleo |
 | Processo | Um processo Python; UI estática servida pelo mesmo processo |
@@ -354,7 +355,9 @@ BackOffice e canal próprio de monitorização **não** entram como produto nest
 - [x] Voz wake→STT: botão Falar + `VoiceSession` + API `/voice/*` + faster-whisper
 - [x] LLM Ollama `qwen2.5:3b` na conversa por voz (tools: listar/criar/apagar lembretes não médicos)
 - [x] Tools **gostos** (`guardar_gosto` / `listar_gostos`) + tabela SQLite
-- [x] Lembretes por voz robustos com Ollama real: sem falsas confirmações, sem horas/títulos inventados, horas relativas (2026-12-03)
+- [x] Lembretes por voz robustos com Ollama real: sem falsas confirmações, sem horas/títulos inventados, horas relativas, «amanhã» (2026-12-03)
+- [x] Conversa contínua (escuta sem wake word após a resposta) + responder a alertas por voz sem LLM ([`docs/CONVERSA-CONTINUA.md`](docs/CONVERSA-CONTINUA.md), 2026-12-03)
+- [ ] Validar conversa contínua com microfone real, TV ligada e no NUC
 - [x] Chatterbox testado e **descartado**; Piper é o TTS do projeto
 - [x] Wake: `ric.onnx` instalado; limitação pronúncia EN → retreinar com `ay rick`; botão Falar fallback
 - [x] Roteiro Colab ([`docs/ROTEIRO-WAKE-EI-RIC.md`](docs/ROTEIRO-WAKE-EI-RIC.md))

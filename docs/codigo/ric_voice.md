@@ -69,3 +69,25 @@ Publica o texto da resposta **antes** do TTS; o browser toca o áudio via WS.
 Timings no terminal: `[RIC] voz: stt=…s llm=…s tts=…s total=…s`.
 
 Eventos WS: `wake_detected`, `stt_started`, `transcript`, `assistant_reply`, `stt_error`, `listen_cancelled`.
+
+### Conversa contínua (`follow_up_s`)
+
+Cada `assistant_reply` (e a resposta HTTP de `/voice/utterance`) leva `follow_up_s`: quantos segundos o browser fica à escuta **sem wake word** depois de tocar a resposta. Decisão em `_decide_follow_up`:
+
+| Situação | `follow_up_s` |
+|---|---|
+| Resposta termina em «?» | `RIC_FOLLOWUP_QUESTION_S` (8) |
+| Outra resposta | `RIC_FOLLOWUP_S` (4) |
+| Despedida («obrigado», «é tudo», «até logo», «adeus», «boa noite»…) | 0 |
+| LLM em baixo (frase de fallback) | 0 |
+| Já houve `RIC_FOLLOWUP_MAX_TURNS` (6) seguidos sem wake word | 0 |
+
+- `on_wake(follow_up=True)` (de `POST /voice/wake {"follow_up": true}`): estado `listening` (pausa o openWakeWord), **sem** publicar `wake_detected` (o browser já grava). A wake word normal recomeça a contagem de turnos.
+- Silêncio na escuta contínua → **sem resposta** (nada de «Não percebi. Podes repetir?», que é pergunta e abria outra escuta → ciclo). Depois da wake word o «Não percebi» mantém-se.
+- `last_play_id` vai na resposta HTTP para o browser casar o áudio com o do WS.
+
+## Resposta a alertas (`ric/reminders/voz.py`)
+
+`interpretar_resposta(texto)` → `"confirmar"`, `"adiar"` ou `None`, **sem LLM** (os lembretes têm de funcionar sem LLM). Conservador: só confirma com frases explícitas («já fiz», «já tomei», «feito»); «sim»/«ok» soltos **não** confirmam (medicação). Ordem: «ainda/agora não» → adiar; confirmação explícita sem «não» → confirmar; «adia», «mais tarde», «daqui a pouco», «depois», «espera» → adiar.
+
+`POST /api/v1/voice/alert-reply {reminder_id, audio_base64}` (só com alerta activo): Whisper → `interpretar_resposta` → `RicApp.confirm_reminder` / `snooze_reminder` (os mesmos dos botões; adiar = 10 min) + frase falada curta («Muito bem, fica registado.» / «Está bem, volto a lembrar-te daqui a 10 minutos.»). `None` → nada muda.

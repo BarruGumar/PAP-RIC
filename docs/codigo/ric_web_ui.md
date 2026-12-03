@@ -50,6 +50,8 @@ Prototipar: [`docs/design/ui-board.html`](../design/ui-board.html) — ver [`doc
 - Botão **Falar**: microfone abre logo; `POST /voice/wake` em paralelo.
 - Envia **sozinho** após ~0,9 s de silêncio (mín. ~0,35 s de fala); **Parar** força o envio; máximo ~15 s.
 - PCM a 16 kHz com silêncio à cabeça/cauda cortado antes do STT.
+- **Conversa contínua:** quando acaba de tocar a resposta (`ended` do `#tts-player`, mesmo `play_id`), espera 250 ms, toca um **bip** (WebAudio, sem ficheiro) e grava de novo com `POST /voice/wake {"follow_up": true}`. Se ninguém falar em `follow_up_s` segundos (vem no `assistant_reply`), cancela em silêncio e limpa o texto. Ruído curto não mostra «Fala um pouco mais». Ver [`docs/CONVERSA-CONTINUA.md`](../CONVERSA-CONTINUA.md).
+- **Resposta a alertas por voz:** quando acaba o áudio do alerta → bip → grava 8 s → `POST /voice/alert-reply`. «Já fiz»/«adia» fecham o painel (via WS); sem acção mostra «Não percebi. Toca em «Já fiz» ou «Adiar».». Um alerta novo ou um toque nos botões cancela a gravação.
 
 ## Como abrir
 

@@ -38,4 +38,6 @@ A alteração pelos auxiliares de saúde é pelo BackOffice. O BackOffice ainda 
 
 Confirmado no código e no `CONTEXTO-PAP.md`: criar, disparar, confirmar e adiar. Não dependem da LLM nem da Internet para disparar.
 
+Desde 2026-12-03 o alerta também se responde **por voz** («já fiz», «já tomei» / «adia», «mais tarde»), com palavras-chave e sem LLM. Ver [`docs/CONVERSA-CONTINUA.md`](../CONVERSA-CONTINUA.md).
+
 Não há lembretes já personalizados na entrega nem alteração pelo BackOffice.
