@@ -22,7 +22,7 @@ py -m ric ui
 | # | Passo | Esperado |
 |---|---|---|
 | 1.1 | Chat: `Lembra-me de beber água às HH:MM` (1–2 min à frente) | Lembrete na lista lateral |
-| 1.1b | Chat relativo: `Me lembra de beber água daqui 1 minuto` | Agenda sem pedir HH:MM; dispara ~1 min depois |
+| 1.1b | Chat relativo: `Me lembra de beber água daqui 1 minuto` | Diz «daqui a 1 minuto»; dispara exactamente 1 min depois (até +3 s do watchdog). Em horas («daqui a 2 horas») arredonda ao minuto seguinte |
 | 1.2 | Formulário/lista: confirmar com **Já fiz** noutro lembrete existente | Estado `confirmado`, some dos ativos |
 | 1.3 | À hora: overlay “É a hora” + som (browser e/ou terminal watchdog) | Aviso visível; frase ou fallback |
 | 1.4 | No overlay: **Já fiz** | Overlay fecha; lembrete confirmado |

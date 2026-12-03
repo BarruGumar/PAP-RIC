@@ -414,7 +414,7 @@ class LlmService:
             if relativa is not None:
                 item = self.reminders.create_at(
                     titulo=titulo,
-                    proximo=(self._clock() + relativa).replace(microsecond=0),
+                    proximo=_proximo_relativo(self._clock(), relativa),
                     tipo=tipo,
                     diario=False,
                     criado_por="voz",
@@ -465,7 +465,7 @@ class LlmService:
                 "proximo_em": item.proximo_em,
             },
             # O 3b repetia a hora que inventou; com a frase pronta copia esta.
-            "dizer": _frase_criado(item, self._clock()),
+            "dizer": _frase_criado(item, self._clock(), relativa),
         }
         if self.on_reminders_changed is not None:
             try:
@@ -603,9 +603,21 @@ def _dias_a_frente(texto: str) -> int:
     return 1 if re.search(r"\bamanh[ãa]\b", t) else 0
 
 
-def _frase_criado(item: Any, agora: datetime) -> str:
+def _proximo_relativo(agora: datetime, delta: timedelta) -> datetime:
+    """Minutos = exacto (cronómetro); horas = arredonda ao minuto seguinte."""
+    alvo = (agora + delta).replace(microsecond=0)
+    if delta < timedelta(hours=1) or alvo.second == 0:
+        return alvo
+    return alvo.replace(second=0) + timedelta(minutes=1)
+
+
+def _frase_criado(item: Any, agora: datetime, relativa: timedelta | None = None) -> str:
     """«Combinado, lembro-te de jantar [todos os dias|amanhã] às 20:00.»"""
     titulo = f"{item.titulo[:1].lower()}{item.titulo[1:]}"
+    if relativa is not None and relativa < timedelta(hours=1):
+        # Exacto ao segundo: «às 19:53» enganava (tocava às 19:53:40).
+        n = int(relativa.total_seconds() // 60)
+        return f"Combinado, lembro-te de {titulo} daqui a {n} minuto{'s' if n != 1 else ''}."
     dias = (datetime.fromisoformat(item.proximo_em).date() - agora.date()).days
     if item.diario:
         quando = " todos os dias"

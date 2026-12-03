@@ -664,8 +664,32 @@ def test_criar_devolve_frase_com_hora_real(tmp_path: Path) -> None:
 
     llm = LlmService(reminders=svc, chat_fn=chat_fn, clock=lambda: datetime(2026, 12, 3, 19, 2))
     reply = llm.chat("Lembra-me de ligar à Rosa daqui a 20 minutos")
-    assert reply == "Combinado, lembro-te de ligar à Rosa às 19:22."
+    assert reply == "Combinado, lembro-te de ligar à Rosa daqui a 20 minutos."
     assert len(calls) == 1  # sem 2.ª chamada ao modelo
+
+
+def test_relativa_em_minutos_e_exacta_como_cronometro(tmp_path: Path) -> None:
+    from datetime import datetime
+
+    svc = _reminders(tmp_path)
+    agora = datetime(2026, 12, 3, 19, 52, 40)
+    llm = LlmService(reminders=svc, chat_fn=_criar_chat_fn("19:53"), clock=lambda: agora)
+    reply = llm.chat("Lembra-me de ligar à Rosa daqui a 1 minuto")
+    assert reply == "Combinado, lembro-te de ligar à Rosa daqui a 1 minuto."
+    [item] = svc.list_all()
+    assert item.proximo_em == "2026-12-03T19:53:40"  # exactamente 60 s
+
+
+def test_relativa_em_horas_arredonda_ao_minuto_seguinte(tmp_path: Path) -> None:
+    from datetime import datetime
+
+    svc = _reminders(tmp_path)
+    agora = datetime(2026, 12, 3, 17, 40, 25)
+    llm = LlmService(reminders=svc, chat_fn=_criar_chat_fn("15:00"), clock=lambda: agora)
+    reply = llm.chat("Lembra-me de ligar à Rosa daqui a uma hora")
+    assert reply == "Combinado, lembro-te de ligar à Rosa às 18:41."
+    [item] = svc.list_all()
+    assert item.proximo_em == "2026-12-03T18:41:00"  # nunca antes do pedido
 
 
 def test_depois_de_pergunta_proxima_frase_tem_tools(tmp_path: Path) -> None:
@@ -802,7 +826,9 @@ def test_titulo_sem_de_inicial(tmp_path: Path) -> None:
             {"function": {"name": "criar_lembrete",
                           "arguments": {"titulo": "De beber chá", "hora": "20:00"}}}]}}
 
-    llm = LlmService(reminders=svc, chat_fn=chat_fn)
+    from datetime import datetime
+
+    llm = LlmService(reminders=svc, chat_fn=chat_fn, clock=lambda: datetime(2026, 12, 3, 10, 0))
     assert llm.chat("Lembra-me de beber chá às 20h") == "Combinado, lembro-te de beber chá às 20:00."
 
 

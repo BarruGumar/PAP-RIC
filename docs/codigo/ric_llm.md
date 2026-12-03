@@ -55,7 +55,7 @@ Por esta ordem:
 1. **Medicação** (tipo ou título com `comprimid`, `medica`…) → recusa logo, antes de perguntar a hora.
 2. **Título dito pela pessoa:** pelo menos uma palavra do título tem de estar na frase actual ou na anterior (sem acentos/artigos). Antes, «Cria para daqui uma hora» virava «Beber água» (exemplo da descrição da tool). «De beber chá» grava-se como «beber chá».
 3. **Hora dita pela pessoa nesse turno** (`_menciona_hora`): `18:30`, `18.30`, `16h`, `9 horas`, `às 9`, `às quatro`, `à uma`, `meio-dia`, `meia-noite`. Antes, o 3b inventava 15:00.
-4. **Hora relativa** (`_hora_relativa`): «daqui a 20 minutos», «daqui uma hora», «dentro de duas horas e meia», «em 10 min», «daqui a meia hora» (máx. 24 h). A hora é calculada pelo **relógio** (a do modelo é ignorada — errava as contas) e o lembrete é **único** (`diario=False`).
+4. **Hora relativa** (`_hora_relativa`): «daqui a 20 minutos», «daqui uma hora», «dentro de duas horas e meia», «em 10 min», «daqui a meia hora» (máx. 24 h). A hora é calculada pelo **relógio** (a do modelo é ignorada — errava as contas) e o lembrete é **único** (`diario=False`). `_proximo_relativo`: **menos de 1 hora = exacto ao segundo** (cronómetro: pedido às 19:52:40 «daqui a 1 minuto» → 19:53:40; a frase diz «daqui a 1 minuto», não «às 19:53», que enganava); **1 hora ou mais = arredonda ao minuto seguinte** (nunca antes do pedido; a frase diz «às 18:41»).
 
 5. **Único ou diário:** por voz o lembrete é **único** (`diario=False`); só é diário se a frase tiver «todos os dias», «diariamente», «cada dia» ou «todas as manhãs/tardes/noites». A confirmação diz-o: «…todos os dias às 15:00» / «…amanhã às 09:00» (se a hora de hoje já passou).
 
