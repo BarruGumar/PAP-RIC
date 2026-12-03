@@ -6,6 +6,7 @@ import json
 import re
 from collections import deque
 from datetime import datetime, timedelta
+from datetime import time as dtime
 from typing import Any, Callable
 
 from ric.llm.client import OllamaError, ollama_alive, ollama_chat
@@ -421,16 +422,35 @@ class LlmService:
                 )
             else:
                 # Por voz é único, salvo se a pessoa pedir «todos os dias».
-                item = self.reminders.create(
-                    titulo=titulo,
-                    hora=hora,
-                    tipo=tipo,
-                    critico=False,
-                    diario=_DIARIO_RE.search(self._turn_text.casefold()) is not None,
-                    criado_por="voz",
-                    caregiver_authenticated=False,
-                    agora=self._clock(),
-                )
+                diario = _DIARIO_RE.search(self._turn_text.casefold()) is not None
+                # «amanhã» dito agora, ou na frase antes de «A que horas…?».
+                em_pergunta = bool(self._history) and self._history[-1]["content"] in _PERGUNTAS
+                texto_dia = " ".join([self._turn_text, *(anteriores[-1:] if em_pergunta else [])])
+                dias = _dias_a_frente(texto_dia)
+                agora = self._clock()
+                if dias:
+                    h, m = (int(x) for x in hora.split(":"))
+                    dia = (agora + timedelta(days=dias)).date()
+                    item = self.reminders.create_at(
+                        titulo=titulo,
+                        proximo=datetime.combine(dia, dtime(h, m)),
+                        tipo=tipo,
+                        diario=diario,
+                        criado_por="voz",
+                        caregiver_authenticated=False,
+                        hora=hora,
+                    )
+                else:
+                    item = self.reminders.create(
+                        titulo=titulo,
+                        hora=hora,
+                        tipo=tipo,
+                        critico=False,
+                        diario=diario,
+                        criado_por="voz",
+                        caregiver_authenticated=False,
+                        agora=agora,
+                    )
         except ReminderPermissionError as exc:
             return json.dumps({"erro": str(exc)}, ensure_ascii=False)
         except ValueError as exc:
@@ -575,13 +595,24 @@ _DIARIO_RE = re.compile(
 )
 
 
+def _dias_a_frente(texto: str) -> int:
+    """'depois de amanhã' → 2; 'amanhã' → 1; senão 0."""
+    t = (texto or "").casefold()
+    if re.search(r"\bdepois\s+de\s+amanh[ãa]\b", t):
+        return 2
+    return 1 if re.search(r"\bamanh[ãa]\b", t) else 0
+
+
 def _frase_criado(item: Any, agora: datetime) -> str:
     """«Combinado, lembro-te de jantar [todos os dias|amanhã] às 20:00.»"""
     titulo = f"{item.titulo[:1].lower()}{item.titulo[1:]}"
+    dias = (datetime.fromisoformat(item.proximo_em).date() - agora.date()).days
     if item.diario:
         quando = " todos os dias"
-    elif datetime.fromisoformat(item.proximo_em).date() > agora.date():
+    elif dias == 1:
         quando = " amanhã"
+    elif dias == 2:
+        quando = " depois de amanhã"
     else:
         quando = ""
     return f"Combinado, lembro-te de {titulo}{quando} às {item.hora}."

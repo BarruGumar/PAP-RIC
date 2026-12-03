@@ -59,6 +59,8 @@ Por esta ordem:
 
 5. **Único ou diário:** por voz o lembrete é **único** (`diario=False`); só é diário se a frase tiver «todos os dias», «diariamente», «cada dia» ou «todas as manhãs/tardes/noites». A confirmação diz-o: «…todos os dias às 15:00» / «…amanhã às 09:00» (se a hora de hoje já passou).
 
+6. **Dia:** «amanhã» → dia seguinte, «depois de amanhã» → +2 dias, mesmo que a hora ainda não tenha passado hoje (antes, às 19:00, «amanhã às 20h» ficava para hoje). Conta a frase actual e, se o RIC acabou de perguntar «A que horas…?», também a anterior («Amanhã lembra-me de ligar ao médico» → «Às 9h.»). Dias da semana («segunda-feira») ainda não são suportados.
+
 Limitações: confirma que **há** uma hora, não que o modelo a converteu bem («às 9» → 21:00 passaria); se a hora foi dita num turno anterior e a pessoa só diz «sim, cria», o RIC volta a perguntar.
 
 ## «você» em vez de «tu»

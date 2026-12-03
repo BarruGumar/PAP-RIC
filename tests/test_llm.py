@@ -740,6 +740,60 @@ def test_lembrete_amanha_diz_amanha(tmp_path: Path) -> None:
     assert llm.chat("Lembra-me de ir ao café às 9h") == "Combinado, lembro-te de ir ao café amanhã às 09:00."
 
 
+def test_amanha_com_hora_ainda_por_vir_hoje(tmp_path: Path) -> None:
+    # Às 19:00, «amanhã às 20h» ficava para HOJE às 20:00.
+    from datetime import datetime
+
+    svc = _reminders(tmp_path)
+    agora = datetime(2026, 12, 3, 19, 0)
+    llm = LlmService(reminders=svc, chat_fn=_criar_fixo("Jantar", "20:00"), clock=lambda: agora)
+    assert llm.chat("Lembra-me amanhã de jantar às 20h") == "Combinado, lembro-te de jantar amanhã às 20:00."
+    assert svc.list_all()[0].proximo_em == "2026-12-04T20:00:00"
+
+
+def test_depois_de_amanha(tmp_path: Path) -> None:
+    from datetime import datetime
+
+    svc = _reminders(tmp_path)
+    agora = datetime(2026, 12, 3, 19, 0)
+    llm = LlmService(reminders=svc, chat_fn=_criar_fixo("Jantar", "20:00"), clock=lambda: agora)
+    reply = llm.chat("Lembra-me depois de amanhã de jantar às 20h")
+    assert reply == "Combinado, lembro-te de jantar depois de amanhã às 20:00."
+    assert svc.list_all()[0].proximo_em == "2026-12-05T20:00:00"
+
+
+def test_amanha_dito_antes_da_pergunta_da_hora(tmp_path: Path) -> None:
+    # «Lembra-me amanhã de ligar à Rosa» → «A que horas…?» → «Às 20h.»
+    from datetime import datetime
+
+    svc = _reminders(tmp_path)
+    llm = LlmService(
+        reminders=svc,
+        chat_fn=_criar_chat_fn("20:00"),
+        clock=lambda: datetime(2026, 12, 3, 10, 0),
+    )
+    assert llm.chat("Lembra-me amanhã de ligar à Rosa") == "A que horas queres que te lembre?"
+    assert llm.chat("Às 20h.") == "Combinado, lembro-te de ligar à Rosa amanhã às 20:00."
+    assert svc.list_all()[0].proximo_em == "2026-12-04T20:00:00"
+
+
+def test_amanha_de_conversa_antiga_nao_conta(tmp_path: Path) -> None:
+    # Só conta a frase anterior se o RIC tiver acabado de perguntar.
+    from datetime import datetime
+
+    svc = _reminders(tmp_path)
+
+    def chat_fn(messages, tools):
+        if "Lembra" not in messages[-1].get("content", ""):
+            return {"message": {"role": "assistant", "content": "Que bom."}}
+        return _criar_fixo("Regar plantas", "20:00")(messages, tools)
+
+    llm = LlmService(reminders=svc, chat_fn=chat_fn, clock=lambda: datetime(2026, 12, 3, 10, 0))
+    llm.chat("Amanhã vem a minha neta")
+    llm.chat("Lembra-me de regar as plantas às 20h")
+    assert svc.list_all()[0].proximo_em == "2026-12-03T20:00:00"
+
+
 def test_titulo_sem_de_inicial(tmp_path: Path) -> None:
     svc = _reminders(tmp_path)
 
