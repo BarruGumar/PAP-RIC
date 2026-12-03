@@ -4,7 +4,7 @@
 **Turma:** 3-TIS  
 **Orientador:** Gil Ribeiro  
 **Trabalho:** RIC — Robô Interativo Companheiro  
-**Atualizado:** 2026-11-27 (datas de início/fim por etapa; objetivos específicos no pré-projeto)
+**Atualizado:** 2026-12-03 (estados da etapa 1 alinhados com o `CONTEXTO-PAP.md` §12)
 
 Um aluno, fora das aulas. A voz é a forma principal de uso; o ecrã mostra o rosto e só revela texto/botões quando necessário. SO alvo do protótipo: **Linux Mint XFCE**. Hardware: **NUC** como caminho principal; Raspberry Pi 5 + AI HAT+ 2 como alternativa estudada (não é etapa à parte).
 
@@ -41,11 +41,11 @@ Exactamente **3 etapas** de desenvolvimento (= 3 relatórios intercalares). Cada
 
 **Objectivo:** demonstrar lembretes offline + conversa básica por voz no caminho NUC (ou pelo menos pipeline completo no PC, com deploy NUC iniciado).
 
-| Subfase | Foco | Estado (2026-11-26) |
+| Subfase | Foco | Estado (2026-12-03) |
 |---|---|---|
-| **1.1** | Lembretes + API `:8787` + UI kiosk (rosto, Já fiz / Adiar) | Em grande parte feito (PC) |
-| **1.2** | Voz: STT Whisper + TTS Piper + LLM `qwen2.5:3b` + tools básicos de lembrete | Em grande parte feito (PC) |
-| **1.3** | Wake-word contínuo; alvo «ei RIC» (`ric.onnx`); botão fallback | Parcial (`hey_jarvis` temporário) |
+| **1.1** | Lembretes + API `:8787` + UI kiosk (rosto, Já fiz / Adiar) | Feito no PC |
+| **1.2** | Voz: STT Whisper + TTS Piper + LLM `qwen2.5:3b` + tools básicos de lembrete | Feito no PC (+ tools gostos, conversa contínua) |
+| **1.3** | Wake-word contínuo; alvo «ei RIC» (`ric.onnx`); botão fallback | Parcial: `ric.onnx` instalado, pronúncia frágil (retreinar `ay rick`) |
 | **1.4** | Deploy no **NUC** (Mint XFCE, 16 GB, kiosk, medir latência) | Por fazer |
 | **1.5** | 1.º relatório + autoavaliação (o que funciona / limites / hardware) | Por fazer |
 
@@ -141,4 +141,4 @@ Ver [`ARQUITETURA.md`](ARQUITETURA.md) §6.11.
 ### Fatia voz wake→STT→LLM (estado)
 
 - Feito: botão **Falar**, Whisper STT, `VoiceSession`, API `/voice/*`, Ollama `qwen2.5:3b` + tools ler/criar/apagar lembretes não médicos, resposta em Piper; Chatterbox descartado; listagem só activos; diário reagenda ao confirmar; watchdog com `lag=`/`tts=` e TTS fora do lock; **wake contínuo** openWakeWord + `sounddevice` (modelo temporário `hey_jarvis`; UI grava em `wake_detected`).
-- Em falta: correr Colab e instalar `ric.onnx` («ei RIC» — roteiro em `docs/ROTEIRO-WAKE-EI-RIC.md`); deploy NUC (1.4); mais tools P1 (música/história/gosto); cuidador PIN.
+- Em falta: retreinar `ric.onnx` com `ay rick` (roteiro em `docs/ROTEIRO-WAKE-EI-RIC.md`); deploy NUC (1.4); tools P1 música/história; cuidador PIN.

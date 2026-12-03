@@ -1,0 +1,1667 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RIC · Provas da PAP</title>
+<!-- Modelo do índice de provas. O Tools/scripts/GerarIndice.ps1 troca o marcador DADOS pelos dados (JSON). -->
+<style>
+:root{
+  /* Identidade do RIC (ric/web/static/style.css): o ecrã é azul-noite e os olhos são ciano. */
+  color-scheme:dark;
+  --bg:#0b1018;--card:#111a28;--fg:#f0f4f8;--mut:#9aa7b6;--line:#223047;--soft:#18243a;
+  --acc:#6ee9ff;--acc-soft:#123546;--acc-ink:#062028;--vid:#6ee9ff;
+  --bad:#ffb35c;--bad-soft:#3a2614;--bad-ink:#1f1104;
+  --f1:#6ee9ff;--f2:#3d9b8f;--f3:#8fb4ff;--f4:#c3a6ff;--f5:#ffb35c;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse 120% 70% at 50% 0%,#111a28 0%,var(--bg) 70%) fixed var(--bg);color:var(--fg);font:15px/1.5 "Segoe UI",system-ui,sans-serif;caret-color:var(--acc)}
+a{color:var(--acc);text-underline-offset:3px}
+::selection{background:var(--acc);color:var(--acc-ink)}
+html{scrollbar-color:var(--line) var(--bg)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.stat .n,.ag-big,.fb-sec .n,.tab .n,.tl-meses,.cell .num,time,.feed .quando{font-variant-numeric:tabular-nums}
+code{font:12px ui-monospace,Consolas,monospace;color:var(--mut)}
+h1{margin:0;font-size:20px;letter-spacing:-.01em}
+.marca{display:flex;align-items:center;gap:12px}
+.marca svg{width:46px;height:auto;flex:none;overflow:visible;filter:drop-shadow(0 0 6px rgba(110,233,255,.35))}
+.marca b{font-size:22px;font-weight:800;letter-spacing:.14em;line-height:1}
+.marca span{font-size:15px;font-weight:500;color:var(--mut);padding-left:12px;border-left:1px solid var(--line);line-height:1.2}
+h2{margin:0 0 10px;font-size:20px;letter-spacing:-.01em}
+h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:22px 0 8px;font-weight:600}
+h3:first-child{margin-top:0}
+.mut{color:var(--mut)}
+.ok{color:var(--acc);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 20px}
+button{font:inherit;background:var(--soft);color:var(--fg);border:1px solid var(--line);border-radius:4px;padding:4px 10px;cursor:pointer}
+button:hover{border-color:var(--mut)}
+.vazio{color:var(--mut);font-size:14px}
+
+/* topo fixo: título, separadores, pesquisa */
+.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;padding:12px 16px 0}
+.top-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.top-row .sub{font-size:12px;color:var(--mut);flex:1}
+.pesq{width:240px;max-width:100%;font:inherit;font-size:14px;padding:6px 10px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.tabs{display:flex;gap:2px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 12px;color:var(--mut);white-space:nowrap;font-size:14px}
+.tab:hover{color:var(--fg)}
+.tab.on{color:var(--fg);border-bottom-color:var(--acc);font-weight:600}
+.tab .n{font-size:11px;color:var(--mut);margin-left:4px;font-weight:400}
+main{max-width:1180px;margin:0 auto;padding:22px 16px 60px}
+.vista{display:none}.vista.on{display:block}
+.cab{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:14px}
+.cab h2{margin:0}
+.cab p{margin:0;color:var(--mut);font-size:14px}
+
+/* início */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.stat{cursor:pointer}
+.stat:hover{border-color:var(--mut)}
+.stat .n{font-size:26px;font-weight:650;line-height:1.1}
+.stat .l{font-size:13px;color:var(--mut)}
+.agora{margin-bottom:16px}
+.agora-top{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:baseline;margin-bottom:14px}
+.agora-top b{font-size:17px}
+.tl{position:relative;height:30px;border-radius:4px;background:var(--soft);overflow:hidden}
+.tl .seg{position:absolute;top:0;bottom:0;opacity:1;font-weight:600;display:flex;align-items:center;padding:0 8px;font-size:12px;color:var(--acc-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl .hoje{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--fg)}
+.tl-meses{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:6px}
+.duo{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+@media (max-width:820px){.duo{grid-template-columns:1fr}}
+.feed{list-style:none;margin:0;padding:0}
+.feed li{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+.feed li:first-child{border-top:0}
+.feed li:hover .t{color:var(--acc)}
+.feed .quando{min-width:62px;font-size:13px;color:var(--mut)}
+.feed .falta{margin-left:auto;font-size:12px;color:var(--mut);white-space:nowrap}
+.feed .ent{color:var(--bad);font-weight:600}
+.mais{display:inline-block;margin-top:10px;font-size:14px;cursor:pointer}
+
+/* funcionalidades */
+.grelha{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.fcard{padding:0;overflow:hidden;cursor:pointer;display:flex;flex-direction:column}
+.fcard:hover{border-color:var(--mut)}
+.fcard .thumb{aspect-ratio:16/9;background:#000;display:block;width:100%;object-fit:cover;pointer-events:none}
+.fcard .semvid{aspect-ratio:16/9;background:var(--soft);display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:13px}
+.fcard .corpo{padding:12px 14px 14px}
+.fcard b{display:block;margin-bottom:4px}
+.fcard p{margin:0;font-size:13px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fcard .meta{margin-top:8px;font-size:12px;color:var(--mut)}
+.voltar{display:inline-block;margin-bottom:12px;cursor:pointer;font-size:14px}
+.det p{margin:4px 0 8px}
+.det .porque{color:var(--mut)}
+.files{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.files code{background:var(--soft);border:1px solid var(--line);border-radius:5px;padding:1px 6px;color:var(--fg)}
+.vids{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.vids figure{margin:0}
+.vids video{width:100%;aspect-ratio:16/9;border-radius:4px;background:#000;display:block}
+.vids figcaption{font-size:13px;color:var(--mut);margin-top:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tag{font-size:11px;padding:0 6px;border-radius:4px;background:var(--soft);border:1px solid var(--line);color:var(--fg)}
+.tag.limpo{background:var(--acc-soft);border-color:transparent;color:var(--acc)}
+.hist{border-top:1px solid var(--line);padding:8px 0}
+.hist summary{cursor:pointer}
+.hist .vids{margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:13px;padding:3px 10px;border-radius:4px}
+.chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+
+/* diário */
+.diario{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.diario{grid-template-columns:1fr}}
+.lista-dias{padding:6px;position:sticky;top:110px;max-height:calc(100vh - 130px);overflow:auto}
+@media (max-width:820px){.lista-dias{position:static;max-height:260px}}
+.ld{display:block;width:100%;text-align:left;background:none;border:0;border-radius:4px;padding:8px 10px}
+.ld:hover{background:var(--soft)}
+.ld.on{background:var(--acc-soft)}
+.ld .d{font-weight:600;font-size:14px}
+.ld .t{font-size:12px;color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ld .b{font-size:11px;color:var(--mut)}
+.mes-lbl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:10px 10px 4px}
+.novo{margin:0 0 6px;padding:10px 14px;border-left:3px solid var(--acc);background:var(--acc-soft);border-radius:0 8px 8px 0}
+.novo p{margin:2px 0}
+.md{font-size:14.5px}
+.md h4{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:16px 0 4px;font-weight:600}
+.md ul{margin:0 0 4px;padding-left:20px}.md li{margin:2px 0}.md p{margin:6px 0}
+.md code{font-size:12.5px;background:var(--soft);padding:0 4px;border-radius:4px;color:var(--fg)}
+.md blockquote{margin:6px 0;padding:4px 12px;border-left:3px solid var(--line);color:var(--mut)}
+.dec{border:1px solid var(--line);border-radius:6px;padding:10px 14px;margin:8px 0;background:var(--soft)}
+.dec b.t{display:block;margin-bottom:2px}
+.ligacoes{display:flex;flex-wrap:wrap;gap:8px}
+details.cm{border-top:1px solid var(--line);padding:6px 0}
+details.cm:first-child{border-top:0}
+details.cm summary{cursor:pointer;list-style:none}
+details.cm summary::-webkit-details-marker{display:none}
+details.cm summary::before{content:"▸ ";color:var(--mut)}
+details.cm[open] summary::before{content:"▾ "}
+details.cm pre{white-space:pre-wrap;font:13px/1.5 system-ui,"Segoe UI",sans-serif;margin:6px 0 6px 16px;color:var(--fg)}
+.fl{margin:4px 0 6px 16px;font:12px ui-monospace,Consolas,monospace;color:var(--mut)}
+.fl .a{color:var(--acc)}.fl .r{color:var(--bad)}
+
+/* decisões */
+.decl{display:grid;gap:12px}
+.decl .card h4{margin:0 0 2px;font-size:16px}
+.decl .quando{font-size:12px;color:var(--mut);cursor:pointer}
+
+/* fotos */
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.ctrl select{font:inherit;font-size:14px;padding:4px 8px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.ctrl label{font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.foto{margin:0;cursor:zoom-in}
+.foto img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block;background:var(--soft)}
+.foto figcaption{font-size:12px;color:var(--mut);margin-top:3px;line-height:1.3}
+.foto figcaption b{color:var(--fg);font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grupo{margin-bottom:22px}
+.grupo h3{display:flex;gap:8px;align-items:baseline}
+.lb{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.88);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+.lb.on{display:flex}
+.lb img{max-width:100%;max-height:calc(100vh - 110px);border-radius:6px}
+.lb .cap{color:#ddd;font-size:14px;margin-top:10px;text-align:center}
+.lb .nav{display:flex;gap:10px;margin-top:10px}
+.lb button{background:var(--soft);color:var(--fg);border-color:var(--line)}
+
+/* agenda */
+.ag-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:16px}
+@media (max-width:820px){.ag-top{grid-template-columns:1fr}}
+.ag-top .card{display:flex;flex-direction:column;gap:6px}
+.ag-k{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);font-weight:600}
+.ag-v{font-size:18px;font-weight:650;line-height:1.25}
+.ag-big{font-size:34px;font-weight:700;line-height:1;letter-spacing:-.02em}
+.ag-big small{font-size:14px;font-weight:500;color:var(--mut);margin-left:6px;letter-spacing:0}
+.ag-s{font-size:13px;color:var(--mut)}
+.prog{height:6px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:auto}
+.prog i{display:block;height:100%;border-radius:4px}
+.ag-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:16px;align-items:start}
+@media (max-width:980px){.ag-grid{grid-template-columns:1fr}}
+.plano{list-style:none;margin:0;padding:0;position:relative}
+.plano::before{content:"";position:absolute;left:7px;top:10px;bottom:10px;width:2px;background:var(--line)}
+.plano li{position:relative;padding:0 0 18px 28px}
+.plano li:last-child{padding-bottom:0}
+.plano .pin{position:absolute;left:0;top:3px;width:16px;height:16px;border-radius:50%;background:var(--card);border:3px solid var(--c,var(--mut))}
+.plano li.feita .pin{background:var(--c)}
+.plano li.agora .pin{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 25%,transparent)}
+.plano li.ent .pin{border-radius:3px;transform:rotate(45deg) scale(.8);border-color:var(--bad)}
+.plano li.ent.feita .pin{background:var(--bad)}
+.plano .t{font-weight:600;line-height:1.3}
+.plano li.ent .t{color:var(--bad)}
+.plano li.feita .t{color:var(--mut);font-weight:500}
+.plano .q{font-size:12.5px;color:var(--mut);margin-top:1px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.estado{font-size:11px;padding:1px 8px;border-radius:4px;background:var(--soft);color:var(--mut);white-space:nowrap}
+.estado.on{background:var(--acc-soft);color:var(--acc);font-weight:600}
+.plano .prog{margin-top:8px;max-width:260px}
+/* subfases de uma etapa (docs/PLANEAMENTO.md) */
+.subf{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:5px;font-size:13px}
+.subf li{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;line-height:1.35}
+.subf li>b{min-width:26px}
+.plano .subf li{padding:0}
+.subf a{font-size:12px;cursor:pointer}
+.estado.ok{background:var(--acc-soft);color:var(--acc)}
+.estado.parc{background:var(--bad-soft);color:#ffd2a0}
+.estado{white-space:normal}
+.cal-head{display:flex;align-items:center;gap:6px;margin-bottom:14px}
+.cal-head h2{margin:0;flex:1;text-transform:capitalize;font-size:18px}
+.cal-head button{min-width:34px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line);border-radius:6px;overflow:hidden}
+.cal .dow{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);text-align:center;padding:6px 0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--soft)}
+.cell{position:relative;min-height:84px;padding:6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:12px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cell.fase{background:color-mix(in srgb,var(--c) 5%,var(--card))}
+.cell.fora{opacity:.4}
+.cell .num{font-size:13px;font-weight:600;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--mut)}
+.cell.trab .num{color:var(--fg)}
+.cell.hoje .num{background:var(--acc);color:var(--acc-ink)}
+.cell.trab{cursor:pointer}
+.cell.trab:hover{outline:2px solid var(--acc);outline-offset:-2px}
+.ev{font-size:11px;line-height:1.25;padding:2px 6px;border-radius:5px;background:var(--soft);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.ev.e{background:var(--bad-soft);color:var(--bad);font-weight:600}
+.ev.ini{background:color-mix(in srgb,var(--c) 22%,var(--card));color:var(--fg)}
+.trabl{font-size:11px;color:var(--acc);display:flex;align-items:center;gap:4px;margin-top:auto;white-space:nowrap;overflow:hidden}
+.trabl::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc);flex:none}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:12px;font-size:12px;color:var(--mut)}
+.legenda span{display:inline-flex;align-items:center;gap:6px}
+.legenda i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.dica{font-size:12px;color:var(--mut);margin-top:12px}
+/* críticas e feedback */
+.fb-cab{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px 16px;margin-bottom:14px}
+.fb-cab>div{flex:1;min-width:240px}
+.fb-cab h2{margin:0 0 2px}
+.fb-cab p{margin:0;color:var(--mut);font-size:14px}
+.priv{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mut);margin-top:6px}
+.priv::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--acc)}
+.btn-p{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700;padding:7px 14px}
+.btn-p:hover{background:#8ef0ff;border-color:#8ef0ff}
+.btn-p:disabled{background:var(--soft);border-color:var(--line);color:var(--mut);cursor:not-allowed}
+.btn-l{background:none;border:0;padding:4px 6px;color:var(--mut);font-size:13px}
+.btn-l:hover{color:var(--fg);text-decoration:underline}
+.btn-l.perigo{color:var(--bad)}
+.btn-perigo{background:var(--bad);color:var(--bad-ink);border-color:var(--bad)}
+#v-feedback :focus-visible,.fb-dlg :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fb-secs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}
+@media (max-width:980px){.fb-secs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){.fb-secs{display:flex;overflow-x:auto;scrollbar-width:none;margin:0 -16px 14px;padding:0 16px}.fb-secs::-webkit-scrollbar{display:none}.fb-sec{min-width:150px}}
+.fb-sec{position:relative;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:2px;border-top:3px solid var(--c)}
+.fb-sec:hover{border-color:var(--mut);border-top-color:var(--c)}
+.fb-sec.on{background:color-mix(in srgb,var(--c) 12%,var(--card));border-color:var(--c)}
+.fb-sec b{font-size:14px}
+.fb-sec .n{font-size:22px;font-weight:650;line-height:1.1}
+.fb-sec .l{font-size:12px;color:var(--mut);line-height:1.35}
+.fb-lay{display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.fb-lay{grid-template-columns:minmax(0,1fr)}}
+.fb-areas{padding:6px;position:sticky;top:110px}
+@media (max-width:820px){.fb-areas{position:static;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}.fb-areas::-webkit-scrollbar{display:none}.fb-areas .mes-lbl{display:none}.fb-areas .ld{width:auto;white-space:nowrap;flex:none}}
+.fb-areas .ld{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.fb-areas .ld span{font-size:12px;color:var(--mut)}
+.fb-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.fb-barra input[type=search]{flex:1;min-width:180px;font:inherit;font-size:14px;padding:6px 10px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.fb-barra select{font:inherit;font-size:14px;padding:5px 8px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--fg);max-width:100%;min-width:0}
+#fb-func{flex:0 1 230px;width:230px;text-overflow:ellipsis}
+@media (max-width:560px){#fb-func{flex:1 1 100%;width:100%}}
+.fb-barra label{font-size:14px;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.fb-res{font-size:13px;color:var(--mut);margin:-4px 0 10px}
+.fb-lista{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.fb-item{cursor:pointer;border-left:3px solid var(--c);padding:14px 16px}
+.fb-item:hover{border-color:var(--mut);border-left-color:var(--c)}
+.fb-item h3{margin:6px 0 4px;font-size:16px;line-height:1.3;text-transform:none;letter-spacing:0;color:var(--fg)}
+.fb-item h3 a{color:inherit;text-decoration:none}
+.fb-item h3 a:hover{text-decoration:underline}
+.fb-item .ex{margin:0;font-size:14px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fb-tags{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}
+.fb-tag{font-size:11.5px;padding:1px 8px;border-radius:4px;background:var(--soft);color:var(--fg);border:1px solid var(--line);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;text-decoration:none}
+a.fb-tag:hover{border-color:var(--mut)}
+.fb-tag.s{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color:transparent;font-weight:600}
+.fb-tag.meu{background:var(--acc-soft);border-color:transparent;color:var(--acc)}
+.fb-tag.f::before{content:"▶ ";font-size:9px;color:var(--mut)}
+.fb-meta{font-size:12.5px;color:var(--mut);margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.fb-av{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;color:var(--acc-ink);flex:none;vertical-align:middle;margin-right:6px}
+.fb-av.g{width:34px;height:34px;font-size:15px;margin-right:10px}
+
+/* publicação aberta */
+.fb-migalhas{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:13.5px;margin-bottom:12px;color:var(--mut)}
+.fb-migalhas a{cursor:pointer}
+.fb-det{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"art lado" "com lado";gap:16px;align-items:start}
+@media (max-width:980px){.fb-det{grid-template-columns:minmax(0,1fr);grid-template-areas:"art" "lado" "com"}}
+.fb-det>.fb-post{grid-area:art}.fb-det>.fb-lado{grid-area:lado}.fb-det>.fb-coms{grid-area:com}
+.fb-post{border-top:4px solid var(--c);padding:22px 26px}
+@media (max-width:560px){.fb-post{padding:16px}}
+.fb-post h2{margin:10px 0 12px;font-size:25px;line-height:1.25;letter-spacing:-.015em}
+@media (max-width:560px){.fb-post h2{font-size:20px}}
+.fb-autor{display:flex;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:16px}
+.fb-autor div b{display:block;font-size:14.5px}
+.fb-autor div span{display:block;font-size:12.5px;color:var(--mut)}
+.fb-md{font-size:16px;line-height:1.7;max-width:72ch;overflow-wrap:anywhere}
+.fb-md p{margin:0 0 12px}
+.fb-md>:last-child{margin-bottom:0}
+.fb-md h3.fb-h{font-size:17px;text-transform:none;letter-spacing:0;color:var(--fg);margin:18px 0 6px;font-weight:650}
+.fb-md .fb-lbl{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:650;margin:16px 0 2px}
+.fb-md>.fb-lbl:first-child{margin-top:0}
+.fb-md ul,.fb-md ol{margin:0 0 12px;padding-left:22px}.fb-md li{margin:3px 0}
+.fb-md blockquote{margin:0 0 12px;padding:6px 14px;border-left:3px solid var(--c,var(--line));background:var(--soft);border-radius:0 8px 8px 0;color:var(--mut)}
+.fb-md code{font:13px ui-monospace,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:4px;color:var(--fg)}
+.fb-md a{overflow-wrap:anywhere}
+.fb-ref{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:0 7px;border-radius:6px;background:var(--acc-soft);color:var(--acc);text-decoration:none;font-size:.92em;font-weight:550;cursor:pointer;vertical-align:baseline;line-height:1.5}
+.fb-ref:hover{text-decoration:underline}
+.fb-ref i{font-style:normal;font-size:.8em;opacity:.8}
+.fb-ref.dec{background:color-mix(in srgb,var(--f1) 18%,var(--card));color:var(--fg)}
+.fb-ref.pub{background:color-mix(in srgb,var(--f3) 16%,var(--card));color:var(--fg)}
+.fb-ref.dia{background:var(--soft);color:var(--fg)}
+.fb-acoes{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:18px;align-items:center}
+.fb-nav{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px;padding-top:14px;border-top:1px solid var(--line)}
+.fb-nav a{display:block;padding:8px 10px;border:1px solid var(--line);border-radius:4px;text-decoration:none;color:var(--fg);font-size:14px;min-width:0;cursor:pointer}
+.fb-nav a:hover{border-color:var(--mut)}
+.fb-nav a span{display:block;font-size:11.5px;color:var(--mut)}
+.fb-nav a b{display:block;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-nav .seg{text-align:right;grid-column:2}
+.fb-lado{display:grid;gap:12px;position:sticky;top:110px}
+@media (max-width:980px){.fb-lado{position:static;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}}
+.fb-lado .card{padding:14px 16px}
+.fb-lado h3{margin:0 0 8px}
+.fb-dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0;font-size:13.5px}
+.fb-dl dt{color:var(--mut)}
+.fb-dl dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.fb-rl{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.fb-rl a{display:block;padding:6px 8px;margin:0 -8px;border-radius:4px;text-decoration:none;color:var(--fg);font-size:13.5px;line-height:1.35;cursor:pointer}
+.fb-rl a:hover{background:var(--soft)}
+.fb-rl small{display:block;color:var(--mut);font-size:12px;margin-top:1px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* comentários */
+.fb-coms h3{margin-bottom:12px}
+.fb-com{padding:12px 0 4px;border-top:1px solid var(--line)}
+.fb-com .fb-com{border-top:0;border-left:2px solid var(--line);padding:8px 0 0 14px;margin-left:10px}
+.fb-com .quem{font-size:13px;display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px}
+.fb-com .quem .mut{font-size:12px}
+.fb-com .fb-md{font-size:15px;line-height:1.6;margin:4px 0 0 28px}
+.fb-com .fb-acoes{margin:2px 0 0 22px}
+.fb-com.apagado>.fb-md{color:var(--mut);font-style:italic}
+.fb-com .fb-form{margin-left:28px}
+@media (max-width:560px){.fb-com .fb-md,.fb-com .fb-form{margin-left:0}.fb-com .fb-acoes{margin-left:-6px}.fb-com .fb-com{margin-left:4px;padding-left:10px}}
+.fb-form{display:grid;gap:8px;margin-top:8px}
+.fb-form input,.fb-form select{font:inherit;font-size:14.5px;padding:8px 10px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--fg);width:100%}
+.fb-form .linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}
+.fb-form .linha input{flex:1;min-width:160px;width:auto}
+.fb-aviso{padding:12px 14px;border-radius:6px;background:var(--soft);border:1px solid var(--line);font-size:14px}
+.fb-aviso.bad{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
+
+/* editor (publicação e comentários) */
+.fb-ed [hidden]{display:none!important}
+.fb-ed{border:1px solid var(--line);border-radius:6px;background:var(--card);overflow:hidden}
+.fb-ed:focus-within{border-color:var(--acc)}
+.fb-ed-barra{display:flex;flex-wrap:wrap;gap:2px;padding:4px;border-bottom:1px solid var(--line);background:var(--soft)}
+.fb-ed-barra button{background:none;border:1px solid transparent;font-size:13px;padding:3px 9px;color:var(--fg)}
+.fb-ed-barra button:hover{background:var(--card);border-color:var(--line)}
+.fb-ed-barra button[aria-pressed=true],.fb-ed-barra button[aria-expanded=true]{background:var(--card);border-color:var(--acc);color:var(--acc)}
+.fb-ed-barra .sp{flex:1}
+.fb-ed textarea{display:block;width:100%;border:0;border-radius:0;background:transparent;color:var(--fg);font:inherit;font-size:15px;line-height:1.6;padding:10px 12px;min-height:90px;resize:vertical}
+.fb-ed textarea:focus{outline:none}
+.fb-prev{padding:12px 14px;min-height:90px;font-size:15px}
+.fb-ed-dica{font-size:12px;color:var(--mut);padding:6px 10px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:2px 12px}
+.fb-ed-dica code{font-size:11.5px}
+.fb-pick{border-bottom:1px solid var(--line);padding:8px;background:var(--bg)}
+.fb-pick input{width:100%;font:inherit;font-size:14px;padding:6px 10px;border-radius:4px;border:1px solid var(--line);background:var(--card);color:var(--fg)}
+.fb-pick-l{max-height:220px;overflow:auto;margin-top:6px;display:grid;gap:1px}
+.fb-pick-l .g{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:6px 8px 2px;font-weight:600}
+.fb-pick-l button{display:block;width:100%;text-align:left;background:none;border:0;border-radius:6px;padding:5px 8px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-pick-l button:hover,.fb-pick-l button:focus-visible{background:var(--acc-soft)}
+.fb-pick-l button code{margin-right:6px}
+
+/* janela de criar / editar */
+dialog.fb-dlg{border:1px solid var(--line);border-radius:6px;padding:0;background:var(--card);color:var(--fg);width:min(720px,calc(100vw - 24px));max-height:calc(100vh - 24px)}
+dialog.fb-dlg::backdrop{background:rgba(0,0,0,.5)}
+.fb-dlg form{padding:20px;display:grid;gap:14px}
+.fb-dlg h2{margin:0}
+.fb-dlg .passo{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);font-weight:650;margin-bottom:6px;display:block}
+.fb-dlg label.campo{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
+.fb-dlg .campo{min-width:0}
+.fb-dlg .campo input,.fb-dlg .campo select,.fb-dlg .fb-fsel input{font:inherit;font-size:15px;font-weight:400;padding:8px 10px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--fg);width:100%}
+.fb-dlg .fb-ed textarea{min-height:190px}
+.fb-dlg .duas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+@media (max-width:560px){.fb-dlg .duas{grid-template-columns:minmax(0,1fr)}}
+.fb-dlg .fim{display:flex;justify-content:flex-end;gap:8px;align-items:center;flex-wrap:wrap}
+.fb-dlg .fim .err{margin-right:auto;color:var(--bad);font-size:13px}
+.fb-dlg .cont{font-weight:400;font-size:11px;margin-left:auto}
+.fb-dlg .ajuda{font-size:12.5px;color:var(--mut);font-weight:400;margin:2px 0 0}
+.fb-fsel .chips{margin-bottom:6px}
+.fb-fsel .chips:empty{display:none}
+.fb-fsel .mini{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:650;margin:2px 0 6px}
+.fb-esc{margin-top:10px}
+.fb-esc[hidden]{display:none}
+.fb-darea{padding:10px;border-radius:4px;background:var(--card);border:1px dashed var(--line);margin-bottom:10px}
+.fb-tog{display:flex;flex-wrap:wrap;gap:6px}
+.fb-tog button{font-size:13px;padding:4px 10px;border-radius:4px;background:var(--soft);border:1px solid var(--line);color:var(--fg);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.fb-tog button:hover{border-color:var(--mut)}
+.fb-tog button[aria-pressed=true]{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:600}
+.fb-tog .mais{background:none;border-style:dashed;color:var(--mut)}
+.fb-semarea{margin:0 0 10px;font-size:13px;color:var(--mut);padding:8px 10px;border-radius:4px;border:1px dashed var(--line)}
+.fb-passo2{display:grid;gap:12px}
+.fb-passo2 .passo{margin-bottom:0}
+.fb-bloco{border:1px solid var(--line);border-radius:6px;padding:10px 12px 12px;margin:0;background:var(--bg);min-width:0}
+.fb-bloco legend,.fb-bloco .leg{font-size:13px;font-weight:650;color:var(--fg);padding:0 4px;margin-left:-4px;display:flex;gap:8px;align-items:baseline}
+.fb-bloco .leg{padding:0;margin:0 0 2px}
+.fb-bloco .obr,.fb-bloco .opc{font-size:11px;font-weight:500;color:var(--mut)}
+.fb-bloco .ajuda{margin:0 0 8px}
+.area-esc{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.area-esc label{cursor:pointer}
+.area-esc input{position:absolute;opacity:0;width:1px;height:1px}
+.area-esc span{display:inline-block;padding:5px 11px;border-radius:4px;border:1px solid var(--line);background:var(--card);font-size:13.5px;color:var(--fg)}
+.area-esc label:hover span{border-color:var(--mut)}
+.area-esc input:checked+span{background:var(--acc-soft);border-color:var(--acc);color:var(--acc);font-weight:650}
+.area-esc input:checked+span::before{content:"✓ "}
+.area-esc input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.fb-combo{position:relative}
+.fb-dlg .fb-combo input{width:100%;font:inherit;font-size:15px;padding:8px 10px 8px 32px;border-radius:4px;border:1px solid var(--line);background:var(--card) no-repeat 10px 50%/14px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23999' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 4 4'/%3E%3C/svg%3E");color:var(--fg)}
+.fb-dlg .fb-combo input:focus{outline:none;border-color:var(--acc)}
+#fb-flist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;margin:0;padding:4px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:6px;max-height:260px;overflow:auto;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+#fb-flist .g{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);font-weight:650;padding:8px 8px 3px}
+#fb-flist [role=option]{display:flex;gap:8px;padding:6px 8px;border-radius:7px;cursor:pointer;min-width:0}
+#fb-flist [role=option].on{background:var(--soft);outline:1px solid var(--line)}
+#fb-flist [role=option][aria-selected=true] b{color:var(--acc)}
+#fb-flist .ok{width:14px;flex:none;color:var(--acc);font-weight:700}
+#fb-flist b{display:block;font-size:14px;font-weight:550;line-height:1.3}
+#fb-flist small{display:block;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fb-flist [role=option]>span:last-child{min-width:0}
+.fb-fsel .chip{display:inline-flex;align-items:center;gap:6px;background:var(--acc-soft);border-color:transparent;font-size:13px;max-width:100%;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fb-fsel .chip b{font-weight:400;color:var(--mut)}
+.seg-esc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media (max-width:560px){.seg-esc{grid-template-columns:1fr 1fr}}
+.seg-esc label{display:block;cursor:pointer}
+.seg-esc input{position:absolute;opacity:0;width:1px;height:1px}
+.seg-esc span{display:block;text-align:center;padding:8px 6px;border-radius:4px;border:1px solid var(--line);color:var(--fg);font-weight:500;font-size:13.5px}
+.seg-esc span small{display:block;font-size:11px;color:var(--mut);font-weight:400;line-height:1.3;margin-top:2px}
+.seg-esc input:checked+span{background:color-mix(in srgb,var(--c) 16%,var(--card));border-color:var(--c);font-weight:650}
+.seg-esc input:focus-visible+span{outline:2px solid var(--acc);outline-offset:1px}
+.fb-toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:6px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.25);display:none;max-width:calc(100vw - 32px)}
+.fb-toast.on{display:block}
+.fb-toast.bad{background:var(--bad);color:var(--bad-ink)}
+.dec-alvo{outline:2px solid var(--acc);outline-offset:2px}
+footer{margin-top:30px;font-size:12px;color:var(--mut)}
+mark{background:rgba(110,233,255,.28);color:inherit;border-radius:2px}
+@media (max-width:560px){
+  .card{padding:14px}
+  .cell{min-height:56px;padding:3px}.cell .ev{font-size:0;padding:0;height:5px;border-radius:3px}.trabl{font-size:0}.cell .num{width:20px;height:20px;font-size:12px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tl .seg{font-size:0}
+  .pesq{width:100%}
+  .vids{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div class="top-row">
+      <h1 class="marca"><svg viewBox="30 24 140 72" aria-hidden="true"><defs><radialGradient id="olho" cx="42%" cy="36%" r="70%"><stop offset="0%" stop-color="#f2ffff"/><stop offset="35%" stop-color="#6ee9ff"/><stop offset="78%" stop-color="#2bb8d6"/><stop offset="100%" stop-color="#178aa8"/></radialGradient></defs><ellipse cx="62" cy="60" rx="26" ry="32" fill="url(#olho)"/><ellipse cx="138" cy="60" rx="26" ry="32" fill="url(#olho)"/></svg><b>RIC</b><span>Provas da PAP<br><small style="font-size:12px">Robô Interativo Companheiro</small></span></h1>
+      <span class="sub" id="sub"></span>
+      <input class="pesq" id="pesq" type="search" placeholder="Pesquisar (ex.: lembretes, D1, voz)…" aria-label="Pesquisar">
+    </div>
+    <nav class="tabs" id="tabs"></nav>
+  </div>
+</header>
+
+<main>
+  <section class="vista" id="v-inicio"></section>
+  <section class="vista" id="v-func"></section>
+  <section class="vista" id="v-diario"></section>
+  <section class="vista" id="v-decisoes"></section>
+  <section class="vista" id="v-fotos"></section>
+  <section class="vista" id="v-commits"></section>
+  <section class="vista" id="v-agenda"></section>
+  <section class="vista" id="v-feedback"></section>
+  <footer id="rodape"></footer>
+</main>
+
+<div class="lb" id="lb" role="dialog" aria-label="Foto">
+  <img id="lb-img" alt="">
+  <div class="cap" id="lb-cap"></div>
+  <div class="nav"><button id="lb-ant">‹ anterior</button><button id="lb-fechar">fechar (Esc)</button><button id="lb-seg">seguinte ›</button></div>
+</div>
+
+<dialog class="fb-dlg" id="fb-dlg"></dialog>
+<div class="fb-toast" id="fb-toast" role="status" aria-live="polite"></div>
+
+<script id="dados" type="application/json">/*DADOS*/</script>
+<script>
+(function () {
+  const D = JSON.parse(document.getElementById('dados').textContent);
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+  const MES3 = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+  const SEMANA = ['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+  const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const iso = dt => dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+  const curto = s => { const d = parse(s); return d.getDate() + ' ' + MES3[d.getMonth()]; };
+  const longo = s => { const d = parse(s); return SEMANA[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()]; };
+  const diasEntre = (a, b) => Math.round((parse(b) - parse(a)) / 86400000);
+  const HOJE = iso(new Date());
+  const bonito = s => String(s).replace(/_+/g, ' ').trim();
+  const NOMES_CAT = {};  // nome bonito de uma categoria de fotos (ex.: { UI: 'Rosto e ecrã' })
+  const nomeCat = c => NOMES_CAT[c] || bonito(c);
+  const seqDe = base => base.replace(/_\d+$/, '');
+
+  // ---------- dados preparados ----------
+  const dias = [...(D.dias || [])].sort((a, b) => a.d < b.d ? 1 : -1);
+  const porDia = Object.fromEntries(dias.map(x => [x.d, x]));
+  const FUNCS = D.funcionalidades || [];
+  const FUNC = Object.fromEntries(FUNCS.map(f => [f.pasta, f]));
+  const agenda = (D.agenda || []).map((e, i) => Object.assign({ cor: '' }, e, { i }));
+  const fases = agenda.filter(e => e.tipo === 'fase');
+  const CORES = ['var(--f1)', 'var(--f2)', 'var(--f3)', 'var(--f4)', 'var(--f5)'];
+  fases.forEach((f, i) => { f.cor = CORES[i % CORES.length]; });
+  const faseDe = s => fases.find(f => f.de <= s && s <= f.ate);
+  // Subfases das etapas (tabelas do docs/PLANEAMENTO.md) e as funcionalidades de cada uma (campo "subfase").
+  const PLANO = D.plano || [];
+  const estadoCls = s => /^por fazer/i.test(s) ? '' : /^feito/i.test(s) ? ' ok' : ' parc';
+  const etapaDe = fase => ((fase && fase.texto.match(/^Etapa (\d+)/)) || [])[1];
+  function subfasesHTML(etapa) {
+    const l = PLANO.filter(s => s.etapa === etapa);
+    return l.length ? '<ul class="subf">' + l.map(s => '<li><b>' + esc(s.id) + '</b><span>' + inl(s.foco) + '</span><span class="estado' + estadoCls(s.estado) + '">' + inl(s.estado) + '</span>' +
+      FUNCS.filter(f => f.subfase === s.id).map(f => '<a data-ir="func/' + esc(f.pasta) + '">▶ ' + esc(f.titulo) + '</a>').join('') + '</li>').join('') + '</ul>' : '';
+  }
+  const eventosDe = s => agenda.filter(e => e.tipo !== 'fase' && e.de <= s && s <= e.ate);
+
+  // Vídeos: data e hora vêm do nome (AAAA-MM-DD_HH-mm_...).
+  const videos = dias.flatMap(x => x.videos.map(v => {
+    const m = v.nome.match(/^(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})/);
+    return Object.assign({}, v, { d: x.d, quando: m ? m[1] + ' ' + m[2] + ':' + m[3] : x.d });
+  })).sort((a, b) => a.quando < b.quando ? 1 : -1);
+  // Uma "versão" de uma funcionalidade = o par Limpo + Debug gravado na mesma sessão (mesmo dia, ~mesma hora).
+  function versoes(parte) {
+    const vs = videos.filter(v => v.parte === parte);
+    const out = [];
+    vs.forEach(v => {
+      const ult = out[out.length - 1];
+      const min = s => parseInt(s.slice(11, 13)) * 60 + parseInt(s.slice(14, 16));
+      if (ult && ult.d === v.d && Math.abs(min(ult.quando) - min(v.quando)) <= 15 && !ult.vids.some(o => o.tipo === v.tipo)) ult.vids.push(v);
+      else out.push({ d: v.d, quando: v.quando, vids: [v] });
+    });
+    out.forEach(o => o.vids.sort((a, b) => (a.tipo === 'Limpo' ? -1 : 1) - (b.tipo === 'Limpo' ? -1 : 1)));
+    return out;
+  }
+  const partesComVideo = [...new Set(videos.map(v => v.parte))];
+  const ordemFunc = p => { const i = FUNCS.findIndex(f => f.pasta === p); return i < 0 ? 99 : i; };
+  const partesOrdem = [...new Set([...FUNCS.map(f => f.pasta), ...partesComVideo])].sort((a, b) => ordemFunc(a) - ordemFunc(b) || a.localeCompare(b));
+
+  // Fotos: nome HH-mm_Base.png. Várias corridas do auto-teste repetem a mesma foto: agrupam-se pela Base.
+  const fotos = dias.flatMap(x => x.fotos.map(f => {
+    const m = f.nome.match(/^(\d{2})-(\d{2})_(.+)\.[a-z]+$/i);
+    const base = m ? m[3] : f.nome.replace(/\.[a-z]+$/i, '');
+    const cat = base.split('_')[0] || 'Outras';
+    return Object.assign({}, f, { d: x.d, quando: x.d + ' ' + (m ? m[1] + ':' + m[2] : ''), base, cat });
+  })).sort((a, b) => a.quando < b.quando ? 1 : -1);
+  const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+  const CAT_FUNC = {};  // categoria de foto → pasta da funcionalidade, quando os nomes não coincidem
+  const funcDaCat = cat => CAT_FUNC[norm(cat)] || (FUNCS.find(f => norm(f.pasta) === norm(cat)) || {}).pasta || '';
+  const series = {};  // base -> [fotos, mais recente primeiro]
+  fotos.forEach(f => { (series[f.base] = series[f.base] || []).push(f); });
+
+  // Decisões (de todos os dias), por número.
+  const decisoes = dias.flatMap(x => (x.decisoes || []).map(dc => Object.assign({ d: x.d }, dc)))
+    .sort((a, b) => (parseInt((a.titulo.match(/D(\d+)/) || [0, 999])[1]) - parseInt((b.titulo.match(/D(\d+)/) || [0, 999])[1])));
+  const commits = dias.flatMap(x => x.commits.map(c => Object.assign({ d: x.d }, c)));
+  const novidades = dias.flatMap(x => x.novidades.map(n => Object.assign({ d: x.d }, n))).sort((a, b) => (a.d + a.hora) < (b.d + b.hora) ? 1 : -1);
+  const tituloDia = x => { const m = (x.diario || '').match(/^##\s+\d{4}-\d{2}-\d{2}\s*[—-]\s*(.+)$/m); return m ? m[1] : ''; };
+  const ultTeste = dias.find(x => x.teste);
+
+  // ---------- Markdown simples (diário e decisões) ----------
+  function inl(t) {
+    return esc(t).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*]+)\*/g, '$1<i>$2</i>');
+  }
+  function md(texto) {
+    if (!texto) return '';
+    let h = '', lista = 0;
+    const fechar = () => { while (lista > 0) { h += '</ul>'; lista--; } };
+    texto.split('\n').forEach(l => {
+      if (/^##\s/.test(l)) return;
+      const rot = l.match(/^\*\*([^*]+):\*\*\s*(.*)$/);
+      const item = l.match(/^(\s*)[-*]\s+(.*)$/);
+      if (rot && !rot[2]) { fechar(); h += '<h4>' + esc(rot[1]) + '</h4>'; }
+      else if (item) {
+        const nivel = Math.floor(item[1].length / 2) + 1;
+        while (lista < nivel) { h += '<ul>'; lista++; }
+        while (lista > nivel) { h += '</ul>'; lista--; }
+        h += '<li>' + inl(item[2]) + '</li>';
+      }
+      else if (/^>\s?/.test(l)) { fechar(); h += '<blockquote>' + inl(l.replace(/^>\s?/, '')) + '</blockquote>'; }
+      else if (l.trim()) { fechar(); h += '<p>' + inl(l) + '</p>'; }
+      else fechar();
+    });
+    fechar();
+    return h;
+  }
+
+  // ---------- pesquisa ----------
+  let q = '';
+  const tem = (...txt) => !q || txt.join(' ').toLowerCase().includes(q);
+  function realcar(root, q) {
+    if (!q || q.length < 2) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentNode.closest('script,style,video,mark,button.tab,textarea,select,option,.fb-form') ? 2 : 1 });
+    const nos = []; while (w.nextNode()) nos.push(w.currentNode);
+    nos.forEach(n => {
+      const i = n.nodeValue.toLowerCase().indexOf(q); if (i < 0) return;
+      const m = document.createElement('mark'); const r = n.splitText(i); r.splitText(q.length);
+      m.textContent = r.nodeValue; r.parentNode.replaceChild(m, r);
+    });
+  }
+
+  // ---------- vídeo ----------
+  const fig = (v, extra) => '<figure><video src="' + v.href + '#t=1.5" controls preload="metadata"></video><figcaption>' +
+    (v.tipo ? '<span class="tag' + (v.tipo === 'Limpo' ? ' limpo' : '') + '">' + esc(v.tipo) + '</span>' + (v.tipo === 'Limpo' ? 'para a apresentação' : 'com estado e logs visíveis') : esc(v.nome)) +
+    ' · ' + curto(v.d) + ' ' + esc(v.quando.slice(11)) + (extra || '') + '</figcaption></figure>';
+
+  // ---------- separadores ----------
+  const TABS = [
+    ['inicio', 'Início', null],
+    ['func', 'Funcionalidades', partesOrdem.filter(p => FUNC[p] || partesComVideo.includes(p)).length],
+    ['diario', 'Diário', dias.length],
+    ['decisoes', 'Decisões', decisoes.length],
+    ['fotos', 'Fotos', Object.keys(series).length],
+    ['commits', 'Commits', commits.length],
+    ['agenda', 'Agenda', null],
+    ['feedback', 'Feedback', null],
+  ];
+  let rota = { tab: 'inicio', arg: '' };
+  function ir(tab, arg) { location.hash = tab + (arg ? '/' + encodeURIComponent(arg) : ''); }
+  function lerHash() {
+    const h = location.hash.replace(/^#/, '');
+    const [tab, ...resto] = h.split('/');
+    rota = { tab: TABS.some(t => t[0] === tab) ? tab : 'inicio', arg: decodeURIComponent(resto.join('/') || '') };
+  }
+  function desenharTabs() {
+    $('tabs').innerHTML = TABS.map(([id, nome, n]) => '<button class="tab' + (rota.tab === id ? ' on' : '') + '" data-tab="' + id + '">' + nome +
+      (n != null ? '<span class="n">' + n + '</span>' : '') + '</button>').join('');
+  }
+  function desenhar() {
+    desenharTabs();
+    document.querySelectorAll('.vista').forEach(s => s.classList.toggle('on', s.id === 'v-' + rota.tab));
+    const el = $('v-' + rota.tab);
+    ({ inicio: vInicio, func: vFunc, diario: vDiario, decisoes: vDecisoes, fotos: vFotos, commits: vCommits, agenda: vAgenda, feedback: vFeedback })[rota.tab](el);
+    realcar(el, q);
+  }
+  $('tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (b) ir(b.dataset.tab); });
+  // Ligações internas: qualquer elemento com data-ir="tab/arg".
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-ir]'); if (!a) return;
+    e.preventDefault(); const [t, ...r] = a.dataset.ir.split('/'); ir(t, r.join('/'));
+  });
+  window.addEventListener('hashchange', () => { lerHash(); desenhar(); window.scrollTo(0, 0); });
+  $('pesq').addEventListener('input', () => { q = $('pesq').value.trim().toLowerCase(); desenhar(); });
+
+  // ---------- Início ----------
+  function vInicio(el) {
+    const stats = [
+      [dias.filter(x => x.commits.length).length, 'dias de trabalho', 'diario'],
+      [commits.length, 'commits', 'commits'],
+      [partesComVideo.length, 'funcionalidades filmadas', 'func'],
+      [videos.length, 'vídeos', 'func'],
+      [Object.keys(series).length, 'fotos diferentes', 'fotos'],
+      [ultTeste ? '<span class="' + (ultTeste.teste.ok ? 'ok' : 'bad') + '">' + esc(ultTeste.teste.curto) + '</span>' : '—',
+       ultTeste ? 'PASS / FAIL no último auto-teste (' + curto(ultTeste.d) + ')' : 'auto-teste', 'diario/' + (ultTeste ? ultTeste.d : '')],
+    ];
+    let h = '<div class="stats">' + stats.map(([n, l, t]) => '<div class="card stat" data-ir="' + t + '"><div class="n">' + n + '</div><div class="l">' + l + '</div></div>').join('') + '</div>';
+    h += '<div class="card agora">' + agoraHTML() + '</div>';
+    const nov = novidades.filter(n => tem(n.texto, n.commit)).slice(0, 8);
+    const prox = agenda.filter(e => e.ate >= HOJE).sort((a, b) => (a.de < b.de ? -1 : a.de > b.de ? 1 : a.i - b.i)).slice(0, 6);
+    h += '<div class="duo"><div class="card"><h3>Novidades recentes</h3><ul class="feed">' +
+      (nov.map(n => '<li data-ir="diario/' + n.d + '"><span class="quando">' + curto(n.d) + '<br>' + esc(n.hora) + '</span><span class="t">' + esc(n.texto) + '</span></li>').join('') || '<li class="vazio">Nada.</li>') +
+      '</ul><a class="mais" data-ir="diario">Ver o diário completo →</a></div>' +
+      '<div class="card"><h3>Próximos prazos</h3><ul class="feed">' + proxHTML(prox) + '</ul><a class="mais" data-ir="agenda">Abrir a agenda →</a></div></div>';
+    // Vídeos para a apresentação: o Limpo mais recente de cada funcionalidade.
+    const apres = partesOrdem.map(p => ({ p, v: videos.find(v => v.parte === p && v.tipo === 'Limpo') || videos.find(v => v.parte === p) })).filter(o => o.v && tem(o.p, FUNC[o.p] ? FUNC[o.p].titulo : ''));
+    h += '<div class="card"><div class="cab"><h3 style="margin:0">Para a apresentação · vídeo limpo mais recente de cada funcionalidade</h3></div><div class="grelha">' +
+      apres.map(o => fcard(o.p)).join('') + '</div></div>';
+    el.innerHTML = h;
+  }
+  function agoraHTML() {
+    if (!fases.length) return '<span class="mut">Sem fases na agenda.</span>';
+    const ini = fases.reduce((a, f) => f.de < a ? f.de : a, fases[0].de);
+    const fim = fases.reduce((a, f) => f.ate > a ? f.ate : a, fases[0].ate);
+    const total = diasEntre(ini, fim) + 1;
+    const atual = faseDe(HOJE);
+    const proxFase = fases.filter(f => f.de > HOJE).sort((a, b) => a.de < b.de ? -1 : 1)[0];
+    const proxEnt = agenda.filter(e => e.tipo === 'entrega' && e.de >= HOJE).sort((a, b) => a.de < b.de ? -1 : 1)[0];
+    let top = '';
+    if (atual) {
+      const feito = Math.round(100 * (diasEntre(atual.de, HOJE) + 1) / (diasEntre(atual.de, atual.ate) + 1));
+      top += '<div><span class="mut">Fase atual</span><br><b>' + esc(atual.texto) + '</b> <span class="mut">· ' + feito + '% · acaba a ' + curto(atual.ate) + '</span></div>';
+    }
+    if (proxFase) top += '<div><span class="mut">A seguir</span><br><b>' + esc(proxFase.texto) + '</b> <span class="mut">· daqui a ' + diasEntre(HOJE, proxFase.de) + ' dias</span></div>';
+    if (proxEnt) { const n = diasEntre(HOJE, proxEnt.de); top += '<div><span class="mut">Próxima entrega</span><br><b class="bad">' + esc(proxEnt.texto) + '</b> <span class="mut">· ' + curto(proxEnt.de) + ' (' + (n ? 'daqui a ' + n + ' dias' : 'hoje') + ')</span></div>'; }
+    const pos = s => 100 * diasEntre(ini, s) / total;
+    let bar = fases.map(f => '<div class="seg" title="' + esc(f.texto) + ' (' + curto(f.de) + ' – ' + curto(f.ate) + ')" style="left:' + pos(f.de) + '%;width:' +
+      (100 * (diasEntre(f.de, f.ate) + 1) / total) + '%;background:' + f.cor + '">' + esc(f.texto) + '</div>').join('');
+    if (HOJE >= ini && HOJE <= fim) bar += '<div class="hoje" title="Hoje" style="left:' + pos(HOJE) + '%"></div>';
+    let meses = '';
+    const a = parse(ini), b = parse(fim);
+    for (let d = new Date(a.getFullYear(), a.getMonth(), 1); d <= b; d.setMonth(d.getMonth() + 1)) meses += '<span>' + MES3[d.getMonth()] + '</span>';
+    const sub = atual && etapaDe(atual) ? '<h3 style="margin-top:16px">Subfases da ' + esc(atual.texto.split(':')[0]) + '</h3>' + subfasesHTML(etapaDe(atual)) : '';
+    return '<div class="agora-top">' + top + '</div><div class="tl">' + bar + '</div><div class="tl-meses">' + meses + '</div>' + sub;
+  }
+  function proxHTML(lista) {
+    return lista.length ? lista.map(e => {
+      const n = diasEntre(HOJE, e.de);
+      const falta = e.de <= HOJE ? (e.tipo === 'fase' ? 'a decorrer' : 'hoje') : 'daqui a ' + n + (n === 1 ? ' dia' : ' dias');
+      const quando = e.de === e.ate ? curto(e.de) : curto(e.de) + '<br>– ' + curto(e.ate);
+      return '<li style="cursor:default"><span class="quando">' + quando + '</span><span' + (e.tipo === 'entrega' ? ' class="ent"' : '') + '>' +
+        (e.tipo === 'fase' ? '<i class="dot" style="background:' + e.cor + ';border-radius:2px;margin-right:6px"></i>' : '') +
+        esc(e.texto) + '</span><span class="falta">' + falta + '</span></li>';
+    }).join('') : '<li class="vazio">Nada marcado.</li>';
+  }
+
+  // ---------- Funcionalidades ----------
+  function fcard(p) {
+    const f = FUNC[p];
+    const vs = versoes(p);
+    const v = videos.find(x => x.parte === p && x.tipo === 'Limpo') || (vs.length ? vs[0].vids[0] : null);
+    return '<div class="card fcard" data-ir="func/' + esc(p) + '">' +
+      (v ? '<video class="thumb" src="' + v.href + '#t=3" preload="metadata" muted></video>' : '<div class="semvid">sem vídeo ainda</div>') +
+      '<div class="corpo"><b>' + esc(f ? f.titulo : bonito(p)) + '</b>' + (f ? '<p>' + esc(f.descricao) + '</p>' : '') +
+      '<div class="meta">' + (f && f.subfase ? 'subfase ' + esc(f.subfase) + (vs.length ? ' · ' : '') : '') + (vs.length ? 'atualizado a ' + curto(vs[0].d) + ' · ' + vs.length + (vs.length === 1 ? ' versão' : ' versões') : '') + '</div></div></div>';
+  }
+  function vFunc(el) {
+    if (rota.arg) { el.innerHTML = funcDetalhe(rota.arg); return; }
+    const lista = partesOrdem.filter(p => (FUNC[p] || partesComVideo.includes(p)) && tem(p, FUNC[p] ? [FUNC[p].titulo, FUNC[p].descricao, FUNC[p].porque, (FUNC[p].codigo || []).join(' ')].join(' ') : ''));
+    el.innerHTML = '<div class="cab"><h2>Funcionalidades</h2><p>Clica numa para ver o vídeo mais recente, a explicação, o código, as fotos e as versões anteriores.</p></div>' +
+      (lista.length ? '<div class="grelha">' + lista.map(fcard).join('') + '</div>' : '<p class="vazio">Nada encontrado.</p>');
+  }
+  function funcDetalhe(p) {
+    const f = FUNC[p];
+    const vs = versoes(p);
+    let h = '<a class="voltar" data-ir="func">← Todas as funcionalidades</a><div class="card det">';
+    h += '<h2>' + esc(f ? f.titulo : bonito(p)) + '</h2>';
+    if (f) {
+      h += '<p>' + esc(f.descricao) + '</p>';
+      if (f.porque) h += '<p class="porque"><b>Porquê:</b> ' + esc(f.porque) + '</p>';
+      const sf = PLANO.find(s => s.id === f.subfase);
+      if (sf) h += '<p class="porque"><b>Subfase ' + esc(sf.id) + ':</b> ' + inl(sf.foco) + ' <span class="estado' + estadoCls(sf.estado) + '">' + inl(sf.estado) + '</span> <a data-ir="agenda" style="cursor:pointer">ver o plano →</a></p>';
+      if (f.codigo && f.codigo.length) h += '<h3>Código</h3><div class="files">' + f.codigo.map(c => '<code>ric/' + esc(c) + '</code>').join('') + '</div>';
+    }
+    if (vs.length) {
+      h += '<h3>Vídeo mais recente · ' + longo(vs[0].d) + '</h3><div class="vids">' + vs[0].vids.map(v => fig(v)).join('') + '</div>';
+    } else h += '<h3>Vídeo</h3><p class="vazio">Ainda sem vídeo.</p>';
+    // Fotos desta funcionalidade: a mais recente de cada série.
+    const bases = Object.keys(series).filter(b => funcDaCat(series[b][0].cat) === p);
+    if (bases.length) {
+      const ult = bases.map(b => series[b][0]).sort((a, b) => a.base.localeCompare(b.base, 'pt', { numeric: true }));
+      const porSeq = {};
+      ult.forEach(f => { (porSeq[seqDe(f.base)] = porSeq[seqDe(f.base)] || []).push(f); });
+      seqs = [];
+      const itens = Object.values(porSeq).map(l => l.length < 3 ? l.map(fotoHTML).join('') : (seqs.push(l), seqHTML(l, seqs.length - 1))).join('');
+      h += '<h3>Fotos (' + ult.length + ') · a mais recente de cada</h3><div class="fotos">' + itens + '</div>' +
+        '<a class="mais" data-ir="fotos/' + esc(series[bases[0]][0].cat) + '">Ver todas na galeria →</a>';
+    }
+    if (vs.length > 1) {
+      h += '<h3>Versões anteriores (' + (vs.length - 1) + ')</h3>' + vs.slice(1).map(o =>
+        '<details class="hist"><summary>' + longo(o.d) + ' · ' + esc(o.quando.slice(11)) + ' <span class="mut">(' + o.vids.map(v => v.tipo || 'vídeo').join(' + ') + ')</span></summary><div class="vids">' +
+        o.vids.map(v => fig(v)).join('') + '</div></details>').join('');
+    }
+    h += fbNaFunc(p);
+    const diasF = [...new Set(vs.map(o => o.d))];
+    if (diasF.length) h += '<h3>Trabalhada nestes dias</h3><div class="chips">' + diasF.map(d => '<button class="chip" data-ir="diario/' + d + '">' + curto(d) + '</button>').join('') + '</div>';
+    return h + '</div>';
+  }
+
+  // ---------- Diário ----------
+  function vDiario(el) {
+    const lista = dias.filter(x => tem(x.d, x.diario, tituloDia(x), x.commits.map(c => c.assunto + ' ' + (c.corpo || '')).join(' '), x.novidades.map(n => n.texto).join(' '), (x.decisoes || []).map(d => d.titulo + d.md).join(' ')));
+    const sel = porDia[rota.arg] && lista.includes(porDia[rota.arg]) ? porDia[rota.arg] : lista[0];
+    let mes = '', side = '';
+    lista.forEach(x => {
+      const m = x.d.slice(0, 7);
+      if (m !== mes) { mes = m; side += '<div class="mes-lbl">' + MESES[parseInt(m.slice(5)) - 1] + ' ' + m.slice(0, 4) + '</div>'; }
+      side += '<button class="ld' + (x === sel ? ' on' : '') + '" data-ir="diario/' + x.d + '"><span class="d">' + longo(x.d) + '</span>' +
+        '<span class="t">' + esc(tituloDia(x) || '—') + '</span><span class="b">' + x.commits.length + ' commits · ' + x.videos.length + ' vídeos' +
+        (x.teste ? ' · <span class="' + (x.teste.ok ? 'ok' : 'bad') + '">' + esc(x.teste.curto) + '</span>' : '') + '</span></button>';
+    });
+    el.innerHTML = '<div class="diario"><nav class="card lista-dias">' + (side || '<p class="vazio">Nada encontrado.</p>') + '</nav><div>' + (sel ? diaHTML(sel) : '') + '</div></div>';
+  }
+  function diaHTML(x) {
+    let h = '<div class="card"><div class="cab"><h2>' + longo(x.d) + '</h2>' + (tituloDia(x) ? '<p>' + esc(tituloDia(x)) + '</p>' : '') + '</div>';
+    if (x.novidades.length) h += '<div class="novo">' + x.novidades.map(n => '<p><b>' + esc(n.texto) + '</b> <code>' + esc(n.hora) + ' ' + esc(n.commit) + '</code></p>').join('') + '</div>';
+    if (x.teste) h += '<p style="margin:10px 0 0">Auto-teste: <span class="' + (x.teste.ok ? 'ok' : 'bad') + '">' + esc(x.teste.texto) + '</span> · <a href="' + x.teste.href + '">ver log</a></p>';
+    // Ligações rápidas para o que foi gravado neste dia.
+    const partesDia = [...new Set(x.videos.map(v => v.parte))].sort((a, b) => ordemFunc(a) - ordemFunc(b));
+    if (partesDia.length || x.fotos.length) {
+      h += '<h3>Gravado neste dia</h3><div class="ligacoes">' +
+        partesDia.map(p => '<button class="chip" data-ir="func/' + esc(p) + '">▶ ' + esc(FUNC[p] ? FUNC[p].titulo : bonito(p)) + '</button>').join('') +
+        (x.fotos.length ? '<button class="chip" data-ir="fotos/dia:' + x.d + '">🖼 ' + x.fotos.length + ' fotos</button>' : '') + '</div>';
+    }
+    h += '</div>';
+    if (x.diario) h += '<div class="card md" style="margin-top:14px"><h3>O que foi feito e porquê</h3>' + md(x.diario) + '</div>';
+    if (x.decisoes && x.decisoes.length) h += '<div class="card" style="margin-top:14px"><h3>Decisões do dia</h3>' + x.decisoes.map(dc =>
+      '<div class="dec md"><b class="t">' + esc(dc.titulo) + '</b>' + md(dc.md) + '</div>').join('') + '</div>';
+    if (x.commits.length) h += '<div class="card" style="margin-top:14px"><h3>Commits (' + x.commits.length + ') · clica para ver o detalhe</h3>' + x.commits.map(commitHTML).join('') + '</div>';
+    return h;
+  }
+  function commitHTML(c) {
+    const fs = c.ficheiros || [];
+    const add = fs.reduce((a, f) => a + (parseInt(f.a) || 0), 0), rem = fs.reduce((a, f) => a + (parseInt(f.r) || 0), 0);
+    return '<details class="cm"' + (q && tem(c.corpo || '', fs.map(f => f.f).join(' ')) && !tem(c.assunto) ? ' open' : '') + '><summary>' + esc(c.hora) + ' <code>' + esc(c.hash) + '</code> ' + esc(c.assunto) +
+      (fs.length ? ' <code>' + fs.length + ' ficheiros, <span class="ok">+' + add + '</span> <span class="bad">−' + rem + '</span></code>' : '') + '</summary>' +
+      (c.corpo ? '<pre>' + esc(c.corpo) + '</pre>' : '') +
+      (fs.length ? '<div class="fl">' + fs.map(f => '<span class="a">+' + esc(f.a) + '</span> <span class="r">−' + esc(f.r) + '</span> ' + esc(f.f)).join('<br>') + '</div>' : '') +
+      '</details>';
+  }
+
+  // ---------- Decisões ----------
+  function vDecisoes(el) {
+    const lista = decisoes.filter(dc => tem(dc.titulo, dc.md));
+    el.innerHTML = '<div class="cab"><h2>Decisões</h2><p>Cada decisão grande do projeto: o problema, as opções, a escolha e porquê. Também em <code>docs/relatorio/decisoes.md</code>.</p></div>' +
+      (lista.length ? '<div class="decl">' + lista.map(dc => '<div class="card md" id="dec-' + ((dc.titulo.match(/^D\d+/) || [''])[0]) + '"><h4>' + esc(dc.titulo) + '</h4><span class="quando" data-ir="diario/' + dc.d + '">' + longo(dc.d) + ' · ver o dia →</span>' + md(dc.md) + '</div>').join('') + '</div>'
+        : '<p class="vazio">Nada encontrado.</p>');
+    const alvo = rota.arg && document.getElementById('dec-' + rota.arg);
+    if (alvo) { alvo.classList.add('dec-alvo'); setTimeout(() => alvo.scrollIntoView({ block: 'start' }), 0); }
+  }
+
+  // ---------- Fotos ----------
+  const fotoF = { dia: '', cat: '', todas: false };
+  let lbLista = [], lbI = 0;
+  function fotoHTML(f) {
+    const n = (series[f.base] || []).length;
+    return '<figure class="foto" data-href="' + f.href + '"><img loading="lazy" src="' + f.href + '" alt="' + esc(f.base) + '"><figcaption><b>' + esc(bonito(f.base)) + '</b>' +
+      curto(f.d) + ' ' + esc(f.quando.slice(11)) + (n > 1 && !fotoF.todas ? ' · ' + n + ' versões' : '') + '</figcaption></figure>';
+  }
+  let seqs = [];
+  function seqHTML(lista, i) {
+    const f = lista[Math.floor(lista.length / 2)];
+    return '<figure class="foto" data-seq="' + i + '"><img loading="lazy" src="' + f.href + '" alt="' + esc(seqDe(f.base)) + '"><figcaption><b>' + esc(bonito(seqDe(f.base))) + '</b>' +
+      'sequência de ' + lista.length + ' fotos · ' + curto(f.d) + ' ' + esc(f.quando.slice(11)) + '</figcaption></figure>';
+  }
+  function vFotos(el) {
+    if (rota.arg.startsWith('dia:')) { fotoF.dia = rota.arg.slice(4); fotoF.cat = ''; }
+    else if (rota.arg) { fotoF.cat = rota.arg; fotoF.dia = ''; }
+    const cats = [...new Set(fotos.map(f => f.cat))].sort();
+    let base = fotos.filter(f => (!fotoF.dia || f.d === fotoF.dia) && (!fotoF.cat || f.cat === fotoF.cat) && tem(f.base, f.cat, funcDaCat(f.cat)));
+    if (!fotoF.todas) { const vistos = new Set(); base = base.filter(f => vistos.has(f.base) ? false : (vistos.add(f.base), true)); }
+    const grupos = {};
+    base.forEach(f => { (grupos[f.cat] = grupos[f.cat] || []).push(f); });
+    let h = '<div class="cab"><h2>Fotos</h2><p>Capturas do RIC (ecrã, rosto, alertas, montagem). Por omissão mostra só a mais recente de cada foto. Clica para ver em grande.</p></div>';
+    h += '<div class="ctrl"><select id="f-dia"><option value="">Todos os dias</option>' + dias.filter(x => x.fotos.length).map(x => '<option value="' + x.d + '"' + (fotoF.dia === x.d ? ' selected' : '') + '>' + longo(x.d) + ' (' + x.fotos.length + ')</option>').join('') + '</select>' +
+      '<label><input type="checkbox" id="f-todas"' + (fotoF.todas ? ' checked' : '') + '> mostrar também as versões antigas</label></div>';
+    h += '<div class="chips" style="margin-bottom:16px">' + ['', ...cats].map(c => '<button class="chip' + (fotoF.cat === c ? ' on' : '') + '" data-cat="' + esc(c) + '">' + (c ? esc(nomeCat(c)) : 'Todas') + '</button>').join('') + '</div>';
+    const ordem = Object.keys(grupos).sort((a, b) => nomeCat(a).localeCompare(nomeCat(b), 'pt'));
+    seqs = [];
+    h += ordem.map(c => {
+      const fs = grupos[c].sort((a, b) => a.base.localeCompare(b.base, 'pt', { numeric: true }) || (a.quando < b.quando ? 1 : -1));
+      // Fotos numeradas (X_0, X_1, ...) de uma mesma corrida = uma sequência: um só cartão.
+      const porSeq = {};
+      fs.forEach(f => { const k = seqDe(f.base) + '|' + (fotoF.todas ? f.quando : ''); (porSeq[k] = porSeq[k] || []).push(f); });
+      const vistos = new Set();
+      const itens = fs.map(f => {
+        const k = seqDe(f.base) + '|' + (fotoF.todas ? f.quando : '');
+        const lista = porSeq[k];
+        if (lista.length < 3) return fotoHTML(f);
+        if (vistos.has(k)) return '';
+        vistos.add(k); seqs.push(lista); return seqHTML(lista, seqs.length - 1);
+      }).join('');
+      const fn = funcDaCat(c);
+      return '<div class="grupo"><h3>' + esc(nomeCat(c)) + ' <span class="mut" style="text-transform:none;letter-spacing:0">(' + fs.length + ' fotos)</span>' +
+        (fn && FUNC[fn] ? ' <a data-ir="func/' + esc(fn) + '" style="text-transform:none;letter-spacing:0;font-weight:400">ver a funcionalidade →</a>' : '') + '</h3><div class="fotos">' + itens + '</div></div>';
+    }).join('') || '<p class="vazio">Nenhuma foto com estes filtros.</p>';
+    el.innerHTML = h;
+    $('f-dia').onchange = e => { fotoF.dia = e.target.value; rota.arg = ''; history.replaceState(null, '', '#fotos'); desenhar(); };
+    $('f-todas').onchange = e => { fotoF.todas = e.target.checked; desenhar(); };
+    el.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { fotoF.cat = b.dataset.cat; rota.arg = ''; history.replaceState(null, '', '#fotos'); desenhar(); });
+  }
+  document.addEventListener('click', e => {
+    const f = e.target.closest('.foto'); if (!f) return;
+    if (f.dataset.seq != null) { lbLista = seqs[+f.dataset.seq]; lbI = 0; abrirLb(); return; }
+    const todas = [...document.querySelectorAll('.vista.on .foto[data-href]')].map(x => x.dataset.href);
+    lbLista = todas.map(href => fotos.find(p => p.href === href)).filter(Boolean);
+    lbI = Math.max(0, todas.indexOf(f.dataset.href)); abrirLb();
+  });
+  function abrirLb() {
+    const f = lbLista[lbI]; if (!f) return;
+    $('lb-img').src = f.href; $('lb-cap').textContent = bonito(f.base) + ' · ' + longo(f.d) + ' ' + f.quando.slice(11) + '  (' + (lbI + 1) + ' de ' + lbLista.length + ')';
+    $('lb').classList.add('on');
+  }
+  const fecharLb = () => $('lb').classList.remove('on');
+  $('lb-fechar').onclick = fecharLb;
+  $('lb-ant').onclick = () => { lbI = (lbI - 1 + lbLista.length) % lbLista.length; abrirLb(); };
+  $('lb-seg').onclick = () => { lbI = (lbI + 1) % lbLista.length; abrirLb(); };
+  $('lb').addEventListener('click', e => { if (e.target.id === 'lb') fecharLb(); });
+  document.addEventListener('keydown', e => {
+    if (!$('lb').classList.contains('on')) return;
+    if (e.key === 'Escape') fecharLb(); else if (e.key === 'ArrowLeft') $('lb-ant').click(); else if (e.key === 'ArrowRight') $('lb-seg').click();
+  });
+
+  // ---------- Commits ----------
+  function vCommits(el) {
+    const lista = commits.filter(c => tem(c.hash, c.assunto, c.corpo || '', (c.ficheiros || []).map(f => f.f).join(' ')));
+    let h = '<div class="cab"><h2>Commits</h2><p>Cada alteração guardada no Git, com a data e o que mudou. Pesquisa por palavra, ficheiro ou código (ex.: <code>9f949fd</code>).</p></div>';
+    const porD = {};
+    lista.forEach(c => { (porD[c.d] = porD[c.d] || []).push(c); });
+    h += Object.keys(porD).sort().reverse().map(d => '<div class="card" style="margin-bottom:14px"><h3><a data-ir="diario/' + d + '" style="cursor:pointer">' + longo(d) + '</a> · ' + porD[d].length + '</h3>' + porD[d].map(commitHTML).join('') + '</div>').join('') || '<p class="vazio">Nada encontrado.</p>';
+    el.innerHTML = h;
+  }
+
+  // ---------- Agenda ----------
+  let ver = parse(HOJE); ver.setDate(1);
+  const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
+  function vAgenda(el) {
+    const atual = faseDe(HOJE);
+    const proxEnt = agenda.filter(e => e.tipo === 'entrega' && e.de >= HOJE).sort((a, b) => a.de < b.de ? -1 : 1)[0];
+    const proxFase = fases.filter(f => f.de > HOJE).sort((a, b) => a.de < b.de ? -1 : 1)[0];
+    const mesAtual = HOJE.slice(0, 7);
+    const diasTrab = dias.filter(x => x.commits.length || x.videos.length);
+    // 1. Resumo: fase atual, próxima entrega, dias de trabalho
+    let h = '<div class="ag-top">';
+    if (atual) {
+      const tot = diasEntre(atual.de, atual.ate) + 1, feito = Math.min(100, Math.round(100 * (diasEntre(atual.de, HOJE) + 1) / tot));
+      const faltam = diasEntre(HOJE, atual.ate);
+      h += '<div class="card"><span class="ag-k">Fase atual</span><span class="ag-v">' + esc(atual.texto) + '</span>' +
+        '<span class="ag-s">' + curto(atual.de) + ' – ' + curto(atual.ate) + ' · ' + (faltam ? 'faltam ' + plural(faltam, 'dia', 'dias') : 'último dia') + ' · ' + feito + '%</span>' +
+        '<div class="prog"><i style="width:' + feito + '%;background:' + atual.cor + '"></i></div></div>';
+    } else if (proxFase) {
+      h += '<div class="card"><span class="ag-k">Próxima fase</span><span class="ag-v">' + esc(proxFase.texto) + '</span><span class="ag-s">começa a ' + curto(proxFase.de) +
+        ' (daqui a ' + plural(diasEntre(HOJE, proxFase.de), 'dia', 'dias') + ')</span></div>';
+    } else h += '<div class="card"><span class="ag-k">Fase atual</span><span class="ag-s">Sem fases marcadas.</span></div>';
+    if (proxEnt) {
+      const n = diasEntre(HOJE, proxEnt.de);
+      h += '<div class="card"><span class="ag-k">Próxima entrega</span><span class="ag-big" style="color:var(--bad)">' + (n ? n + '<small>' + (n === 1 ? 'dia' : 'dias') + '</small>' : 'Hoje') + '</span>' +
+        '<span class="ag-s"><b style="color:var(--fg)">' + esc(proxEnt.texto) + '</b> · ' + longo(proxEnt.de) + '</span></div>';
+    } else h += '<div class="card"><span class="ag-k">Próxima entrega</span><span class="ag-s">Nenhuma marcada.</span></div>';
+    h += '<div class="card"><span class="ag-k">Dias de trabalho</span><span class="ag-big">' + diasTrab.length + '<small>no total</small></span>' +
+      '<span class="ag-s">' + plural(diasTrab.filter(x => x.d.startsWith(mesAtual)).length, 'dia', 'dias') + ' este mês · ' +
+      plural(diasTrab.reduce((n, x) => n + x.commits.length, 0), 'commit', 'commits') + '</span></div></div>';
+    // 2. Plano (fases e entregas por ordem de data)
+    const itens = agenda.slice().sort((a, b) => (a.de < b.de ? -1 : a.de > b.de ? 1 : (a.tipo === 'fase' ? -1 : 1)));
+    const plano = itens.map(e => {
+      const feita = e.ate < HOJE, agora = e.de <= HOJE && HOJE <= e.ate;
+      const cls = [e.tipo === 'entrega' ? 'ent' : '', feita ? 'feita' : '', agora ? 'agora' : ''].join(' ');
+      if (e.tipo === 'fase') {
+        const semanas = Math.max(1, Math.round((diasEntre(e.de, e.ate) + 1) / 7));
+        const estado = feita ? '<span class="estado">concluída</span>' : agora ? '<span class="estado on">em curso</span>'
+          : '<span class="estado">daqui a ' + plural(diasEntre(HOJE, e.de), 'dia', 'dias') + '</span>';
+        let prog = '';
+        if (agora) { const p = Math.round(100 * (diasEntre(e.de, HOJE) + 1) / (diasEntre(e.de, e.ate) + 1)); prog = '<div class="prog"><i style="width:' + p + '%;background:' + e.cor + '"></i></div>'; }
+        return '<li class="' + cls + '" style="--c:' + e.cor + '"><span class="pin"></span><div class="t">' + esc(e.texto) + '</div><div class="q">' +
+          curto(e.de) + ' – ' + curto(e.ate) + ' · ' + plural(semanas, 'semana', 'semanas') + estado + '</div>' + prog + subfasesHTML(etapaDe(e)) + '</li>';
+      }
+      const n = diasEntre(HOJE, e.de);
+      const estado = feita ? '' : '<span class="estado">' + (n ? 'daqui a ' + plural(n, 'dia', 'dias') : 'hoje') + '</span>';
+      return '<li class="' + cls + '" style="--c:var(--mut)"><span class="pin"></span><div class="t">' + (e.tipo === 'entrega' ? 'Entrega · ' : '') + esc(e.texto) +
+        '</div><div class="q">' + longo(e.de) + estado + '</div></li>';
+    }).join('');
+    // 3. Calendário do mês
+    h += '<div class="ag-grid"><div class="card"><h3>Plano da PAP</h3>' + (plano ? '<ul class="plano">' + plano + '</ul>' : '<p class="vazio">Nada marcado.</p>') +
+      '<p class="dica">Para acrescentar entregas, reuniões ou testes, edita <code>PAP_RIC\\agenda.txt</code> no Bloco de Notas (uma linha por evento). A agenda atualiza-se da próxima vez que o índice for gerado.</p></div>' +
+      '<div class="card"><div class="cal-head"><h2 id="mes"></h2><button id="ant" aria-label="Mês anterior">‹</button><button id="hojeBtn">Hoje</button><button id="seg" aria-label="Mês seguinte">›</button></div>' +
+      '<div class="cal" id="cal"></div><div class="legenda" id="legenda"></div></div></div>';
+    el.innerHTML = h;
+    $('ant').onclick = () => { ver.setMonth(ver.getMonth() - 1); cal(); };
+    $('seg').onclick = () => { ver.setMonth(ver.getMonth() + 1); cal(); };
+    $('hojeBtn').onclick = () => { ver = parse(HOJE); ver.setDate(1); cal(); };
+    $('cal').addEventListener('click', ev => { const c = ev.target.closest('.cell.trab'); if (c) ir('diario', c.dataset.d); });
+    $('legenda').innerHTML = fases.map(f => '<span><i style="background:' + f.cor + '"></i>' + esc(f.texto.split(':')[0]) + '</span>').join('') +
+      '<span><i style="background:var(--bad-soft);border:1px solid var(--bad)"></i>entrega</span>' +
+      '<span><i style="background:var(--acc);border-radius:50%;width:7px;height:7px"></i>dia com trabalho (clica para abrir o diário)</span>';
+    cal();
+  }
+  function cal() {
+    $('mes').textContent = MESES[ver.getMonth()] + ' ' + ver.getFullYear();
+    let h = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'].map(d => '<div class="dow">' + d + '</div>').join('');
+    const primeiro = new Date(ver.getFullYear(), ver.getMonth(), 1);
+    const desvio = (primeiro.getDay() + 6) % 7;
+    const inicio = new Date(primeiro); inicio.setDate(1 - desvio);
+    const nCel = desvio + new Date(ver.getFullYear(), ver.getMonth() + 1, 0).getDate() > 35 ? 42 : 35;
+    for (let i = 0; i < nCel; i++) {
+      const dt = new Date(inicio); dt.setDate(inicio.getDate() + i);
+      const s = iso(dt);
+      const x = porDia[s], f = faseDe(s), ev = eventosDe(s);
+      const trab = x && (x.commits.length || x.videos.length);
+      const cls = ['cell'];
+      if (dt.getMonth() !== ver.getMonth()) cls.push('fora');
+      if (s === HOJE) cls.push('hoje');
+      if (x) cls.push('trab');
+      if (f) cls.push('fase');
+      let corpo = '';
+      if (f && f.de === s) corpo += '<div class="ev ini" title="' + esc(f.texto) + '">▸ ' + esc(f.texto.split(':')[0]) + '</div>';
+      ev.forEach(e => { corpo += '<div class="ev' + (e.tipo === 'entrega' ? ' e' : '') + '" title="' + esc(e.texto) + '">' + esc(e.texto) + '</div>'; });
+      if (trab) corpo += '<div class="trabl">' + plural(x.commits.length, 'commit', 'commits') + '</div>';
+      else if (x) corpo += '<div class="trabl">diário</div>';
+      const tip = [];
+      if (x) tip.push(x.commits.length + ' commits, ' + x.videos.length + ' vídeos, ' + x.fotos.length + ' fotos');
+      if (f) tip.push('Fase: ' + f.texto);
+      h += '<div class="' + cls.join(' ') + '" data-d="' + s + '"' + (f ? ' style="--c:' + f.cor + '"' : '') + ' title="' + esc(tip.join('\n')) + '"><div class="num">' + dt.getDate() + '</div>' + corpo + '</div>';
+    }
+    $('cal').innerHTML = h;
+  }
+
+  // ---------- Críticas e Feedback ----------
+  // Espaço privado para opinar sobre o RIC. Os dados vêm da API do site (/api/feedback,
+  // site/feedback.js, base de dados D1). Aberto a partir do OneDrive (file://) não há API.
+  //
+  // Texto das publicações e comentários (formatação simples, escrita à mão ou com a barra do editor):
+  //   **Rótulo:**  título pequeno de uma parte     **negrito**  *itálico*  `código`
+  //   - item / 1. item  listas     > citação     ## Título
+  //   Referências que viram ligações: [[func:Pasta]] (funcionalidade), D23 (decisão),
+  //   #12 (outra publicação), [[dia:2026-12-03]] (dia do diário) e endereços http(s).
+  const FB_SEC = [
+    { id: 'gostei', nome: 'O que gostei', desc: 'Aspetos positivos e momentos que resultaram.', curta: 'o que resultou', cor: 'var(--acc)',
+      modelo: '**O que gostei:**\n\n**Porque resulta:**\n\n**Onde se nota mais:**\n' },
+    { id: 'melhorar', nome: 'O que melhorar', desc: 'Problemas e partes que podiam estar melhores.', curta: 'problemas', cor: 'var(--f5)',
+      modelo: '**O que acontece:**\n\n**Onde e quando:**\n\n**Como repetir:**\n1. \n2. \n\n**O que esperava:**\n' },
+    { id: 'sugestao', nome: 'Sugestões', desc: 'Ideias novas, alterações e funcionalidades futuras.', curta: 'ideias novas', cor: 'var(--f3)',
+      modelo: '**A ideia:**\n\n**Porque ajudava:**\n\n**Como podia funcionar:**\n- \n' },
+    { id: 'discussao', nome: 'Discussão geral', desc: 'Conversa aberta sobre o RIC.', curta: 'conversa aberta', cor: 'var(--f4)',
+      modelo: '**Tema:**\n\n**O que acho:**\n' },
+  ];
+  const FB_AREAS = [
+    ['lembretes', 'Lembretes'], ['voz', 'Voz (wake word, ouvir, falar)'], ['conversa', 'Conversa (LLM)'],
+    ['rosto', 'Rosto e ecrã'], ['memoria', 'Memória e gostos'], ['cuidador', 'Cuidador (PIN)'],
+    ['musica', 'Música'], ['historias', 'Histórias'], ['hardware', 'Hardware (NUC, corpo)'], ['desempenho', 'Desempenho'], ['outras', 'Outras'],
+  ];
+  const FB_MAX_FUNCS = 6;
+  // Áreas de cada funcionalidade: campo "areas" do funcionalidades.json (a 1.ª é a principal).
+  const fbAreasDe = p => FUNC[p] ? [].concat(FUNC[p].areas || []) : [];
+  const fbDaArea = area => FUNCS.filter(f => fbAreasDe(f.pasta).includes(area));
+  const fbSec = id => FB_SEC.find(s => s.id === id) || FB_SEC[3];
+  const fbArea = id => (FB_AREAS.find(a => a[0] === id) || [id, bonito(id)])[1];
+  const fbFuncNome = p => FUNC[p] ? FUNC[p].titulo : bonito(p);
+  const fb = { estado: 'nada', erro: '', pubs: [], det: {}, q: '', ordem: 'atividade', meus: false, func: '',
+               aberto: null, responder: null, editarCom: null, confirmar: '', rascunho: null, aEnviar: false, dlgFuncs: [] };
+  const fbNome = () => { try { return localStorage.getItem('site_fb_nome') || ''; } catch (e) { return ''; } };
+  const fbGuardarNome = n => { try { localStorage.setItem('site_fb_nome', n); } catch (e) {} };
+  const semAcentos = s => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const decNum = dc => (dc.titulo.match(/^D(\d+)/) || [])[1];
+  const DEC = Object.fromEntries(decisoes.filter(decNum).map(dc => ['D' + decNum(dc), dc]));
+
+  async function fbApi(caminho, metodo, corpo) {
+    const r = await fetch('/api/' + caminho, { method: metodo || 'GET', credentials: 'same-origin',
+      headers: corpo ? { 'Content-Type': 'application/json' } : {}, body: corpo ? JSON.stringify(corpo) : undefined });
+    let d = {}; try { d = await r.json(); } catch (e) {}
+    if (!r.ok) throw new Error(d.erro || ('O servidor respondeu ' + r.status + '.'));
+    return d;
+  }
+  function fbToast(msg, mau) {
+    const t = $('fb-toast'); t.textContent = msg; t.className = 'fb-toast on' + (mau ? ' bad' : '');
+    clearTimeout(fbToast.t); fbToast.t = setTimeout(() => { t.className = 'fb-toast'; }, mau ? 5000 : 2600);
+  }
+  const fbContar = () => { TABS.find(t => t[0] === 'feedback')[2] = fb.estado === 'ok' ? fb.pubs.length : null; };
+  async function fbCarregar() {
+    if (location.protocol === 'file:') { fb.estado = 'offline'; return; }
+    fb.estado = 'carregar';
+    try { fb.pubs = (await fbApi('feedback')).publicacoes; fb.estado = 'ok'; }
+    catch (e) { fb.estado = 'erro'; fb.erro = e.message; }
+    fbContar();
+    if (rota.tab === 'feedback' || (rota.tab === 'func' && rota.arg)) desenhar(); else desenharTabs();
+  }
+  async function fbAbrir(id) {
+    fb.det[id] = Object.assign({}, fb.det[id], { estado: fb.det[id] && fb.det[id].pub ? 'ok' : 'carregar' });
+    try {
+      const d = await fbApi('feedback/' + id);
+      fb.det[id] = { estado: 'ok', pub: d.publicacao, coms: d.comentarios };
+      const i = fb.pubs.findIndex(p => p.id === id);
+      const ctexto = d.comentarios.filter(c => !c.eliminado).map(c => c.autor + ': ' + c.texto).join(' · ');
+      const nova = Object.assign({}, d.publicacao, { ctexto });
+      if (i >= 0) fb.pubs[i] = nova; else fb.pubs.unshift(nova);
+    } catch (e) { fb.det[id] = { estado: 'erro', erro: e.message }; }
+    if (rota.tab === 'feedback' && fbRota().post === id) desenhar();
+  }
+
+  // ---------- datas e pessoas ----------
+  function fbQuando(ms) {
+    const d = new Date(ms), s = (Date.now() - ms) / 1000;
+    const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    if (s < 60) return 'agora mesmo';
+    if (s < 3600) return 'há ' + Math.floor(s / 60) + ' min';
+    const ontem = new Date(); ontem.setDate(ontem.getDate() - 1);
+    if (iso(d) === HOJE) return 'hoje às ' + hm;
+    if (iso(d) === iso(ontem)) return 'ontem às ' + hm;
+    return d.getDate() + ' ' + MES3[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '') + ' às ' + hm;
+  }
+  const fbDataLonga = ms => new Date(ms).toLocaleString('pt-PT', { dateStyle: 'long', timeStyle: 'short' });
+  const fbTempo = (ms, txt) => '<time datetime="' + new Date(ms).toISOString() + '" title="' + esc(fbDataLonga(ms)) + '">' + (txt || fbQuando(ms)) + '</time>';
+  function fbAvatar(nome, grande) {
+    let h = 0; for (const c of String(nome)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return '<span class="fb-av' + (grande ? ' g' : '') + '" aria-hidden="true" style="background:' + CORES[h % CORES.length] + '">' + esc((String(nome).trim()[0] || '?').toUpperCase()) + '</span>';
+  }
+
+  // ---------- texto: formatação e referências ----------
+  function fbRefHTML(tipo, id) {
+    if (tipo === 'func') return FUNC[id] ? '<a class="fb-ref" href="#func/' + esc(id) + '" data-ir="func/' + esc(id) + '" title="Funcionalidade: ' + esc(FUNC[id].descricao) + '"><i aria-hidden="true">▶</i>' + esc(FUNC[id].titulo) + '</a>' : null;
+    if (tipo === 'dec') return DEC[id] ? '<a class="fb-ref dec" href="#decisoes/' + id + '" data-ir="decisoes/' + id + '" title="' + esc(DEC[id].titulo) + '">' + id + '</a>' : null;
+    if (tipo === 'dia') return porDia[id] ? '<a class="fb-ref dia" href="#diario/' + id + '" data-ir="diario/' + id + '" title="Diário: ' + esc(tituloDia(porDia[id])) + '"><i aria-hidden="true">📅</i>' + curto(id) + '</a>' : null;
+    if (tipo === 'pub') {
+      const p = fb.pubs.find(x => x.id === +id);
+      return p ? '<a class="fb-ref pub" href="#feedback/p/' + p.id + '" data-ir="feedback/p/' + p.id + '" title="Publicação: ' + esc(p.titulo) + '">#' + p.id + ' ' + esc(p.titulo.length > 40 ? p.titulo.slice(0, 38) + '…' : p.titulo) + '</a>' : null;
+    }
+    return null;
+  }
+  function fbInl(s) {
+    const guarda = [];
+    const G = html => '\u0001' + (guarda.push(html) - 1) + '\u0002';
+    let partes = String(s).split('`');
+    if (partes.length % 2 === 0) partes = partes.slice(0, -2).concat(partes.slice(-2).join('`'));   // ` sem par: fica texto
+    let out = partes.map((p, i) => {
+      if (i % 2) return G('<code>' + esc(p) + '</code>');
+      return p
+        .replace(/https?:\/\/[^\s<>"'`]+[^\s<>"'`.,;:!?)\]]/g, u => G('<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(u) + '</a>'))
+        .replace(/\[\[(func|dia):([^\]\s]+)\]\]/g, (m, t, id) => { const r = fbRefHTML(t, id); return r ? G(r) : m; })
+        .replace(/(?<![\w/&#-])D(\d{1,3})\b/g, (m, n) => { const r = fbRefHTML('dec', 'D' + n); return r ? G(r) : m; })
+        .replace(/(?<![\w/&#-])#(\d{1,6})\b/g, (m, n) => { const r = fbRefHTML('pub', n); return r ? G(r) : m; });
+    }).join('');
+    out = esc(out)
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .replace(/(^|[^*\w])\*([^*\s][^*]*?)\*(?!\w)/g, '$1<i>$2</i>');
+    return out.replace(/\u0001(\d+)\u0002/g, (m, i) => guarda[+i]);
+  }
+  function fbMd(t) {
+    if (!t) return '';
+    let h = '', lista = '', par = [];
+    const fechaPar = () => { if (par.length) { h += '<p>' + par.join('<br>') + '</p>'; par = []; } };
+    const fechaLista = () => { if (lista) { h += '</' + lista + '>'; lista = ''; } };
+    const item = (tipo, txt) => { if (!txt.trim()) return; fechaPar(); if (lista !== tipo) { fechaLista(); h += '<' + tipo + '>'; lista = tipo; } if (txt.trim()) h += '<li>' + fbInl(txt) + '</li>'; };
+    String(t).split('\n').forEach(l => {
+      let m;
+      if ((m = l.match(/^#{1,3}\s+(.+)$/))) { fechaPar(); fechaLista(); h += '<h3 class="fb-h">' + fbInl(m[1]) + '</h3>'; }
+      else if ((m = l.match(/^\*\*([^*]+):\*\*\s*(.*)$/))) { fechaPar(); fechaLista(); h += '<span class="fb-lbl">' + fbInl(m[1]) + '</span>'; if (m[2].trim()) par.push(fbInl(m[2])); }
+      else if ((m = l.match(/^\s*[-*•]\s+(.*)$/)) || (m = l.match(/^\s*[-*•]$/))) item('ul', m[1] || '');
+      else if ((m = l.match(/^\s*\d+[.)]\s*(.*)$/))) item('ol', m[1]);
+      else if ((m = l.match(/^>\s?(.*)$/))) { fechaPar(); fechaLista(); h += '<blockquote>' + fbInl(m[1]) + '</blockquote>'; }
+      else if (l.trim()) { fechaLista(); par.push(fbInl(l)); }
+      else { fechaPar(); fechaLista(); }
+    });
+    fechaPar(); fechaLista();
+    return h.replace(/<span class="fb-lbl">([^<]*)<\/span>(?=<span class="fb-lbl">|$)/g, '');   // rótulos do modelo deixados vazios
+  }
+  // Texto simples (para o resumo na lista e para a pesquisa): sem marcas, com os nomes das referências.
+  function fbPlano(t) {
+    return String(t || '')
+      .replace(/\[\[func:([^\]\s]+)\]\]/g, (m, id) => fbFuncNome(id))
+      .replace(/\[\[dia:([^\]\s]+)\]\]/g, (m, d) => porDia[d] ? curto(d) : d)
+      .replace(/^\s*(#{1,3}|>|[-*•]|\d+[.)])\s*/gm, '').replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim();
+  }
+  // Tudo o que um texto refere (para a caixa "Ligações" da publicação).
+  function fbRefs(t) {
+    const r = { funcs: new Set(), decs: new Set(), pubs: new Set(), dias: new Set() };
+    String(t || '').replace(/\[\[func:([^\]\s]+)\]\]/g, (m, id) => { if (FUNC[id]) r.funcs.add(id); })
+      .replace(/\[\[dia:([^\]\s]+)\]\]/g, (m, d) => { if (porDia[d]) r.dias.add(d); })
+      .replace(/(?<![\w/&#-])D(\d{1,3})\b/g, (m, n) => { if (DEC['D' + n]) r.decs.add('D' + n); })
+      .replace(/(?<![\w/&#-])#(\d{1,6})\b/g, (m, n) => { if (fb.pubs.some(p => p.id === +n)) r.pubs.add(+n); });
+    return r;
+  }
+
+  // ---------- editor (barra de formatação + escolher referências + pré-visualizar) ----------
+  function fbEditor(o) {
+    return '<div class="fb-ed">' +
+      '<div class="fb-ed-barra" role="toolbar" aria-label="Formatação do texto">' +
+        '<button type="button" data-ed="b" title="Negrito (Ctrl+B)" aria-label="Negrito"><b>N</b></button>' +
+        '<button type="button" data-ed="i" title="Itálico (Ctrl+I)" aria-label="Itálico"><i>I</i></button>' +
+        '<button type="button" data-ed="lista" title="Lista">• Lista</button>' +
+        '<button type="button" data-ed="cit" title="Citação">❝ Citação</button>' +
+        '<button type="button" data-ed="ref" aria-expanded="false" title="Referir uma funcionalidade, decisão, publicação ou dia">＋ Referir</button>' +
+        (o.modelo ? '<button type="button" data-ed="modelo" title="Pôr no texto as partes a preencher desta secção">Modelo</button>' : '') +
+        '<span class="sp"></span><button type="button" data-ed="ver" aria-pressed="false">Pré-visualizar</button></div>' +
+      '<div class="fb-pick" hidden><input type="search" aria-label="Procurar o que referir" placeholder="Procura: funcionalidade, D23, #12, dia…">' +
+        '<div class="fb-pick-l" role="list"></div></div>' +
+      '<textarea name="texto" maxlength="' + o.max + '"' + (o.req === false ? '' : ' required') + ' aria-label="' + esc(o.rotulo || 'Texto') + '" placeholder="' + esc(o.ph || '') + '"' + (o.foco ? ' autofocus' : '') + '>' + esc(o.valor || '') + '</textarea>' +
+      '<div class="fb-prev fb-md" hidden aria-live="polite"></div>' +
+      '<div class="fb-ed-dica"><span><code>**negrito**</code> <code>- lista</code> <code>&gt; citação</code></span><span><code>D23</code> decisão · <code>#12</code> publicação · <b>＋ Referir</b> para funcionalidades</span></div></div>';
+  }
+  function fbPickLista(ed, termo) {
+    const t = semAcentos(termo.trim());
+    const ok = (...s) => !t || semAcentos(s.join(' ')).includes(t);
+    const grupos = [
+      ['Funcionalidades', FUNCS.filter(f => ok(f.titulo, f.pasta, f.descricao)).map(f => ['[[func:' + f.pasta + ']]', '▶ ' + f.titulo])],
+      ['Decisões', decisoes.filter(dc => decNum(dc) && ok(dc.titulo)).slice().reverse().map(dc => ['D' + decNum(dc), dc.titulo])],
+      ['Publicações do feedback', fb.pubs.filter(p => p.id !== fb.aberto && ok('#' + p.id, p.titulo)).map(p => ['#' + p.id, '#' + p.id + ' ' + p.titulo])],
+      ['Dias do diário', dias.filter(x => ok(x.d, longo(x.d), tituloDia(x))).map(x => ['[[dia:' + x.d + ']]', curto(x.d) + ' — ' + (tituloDia(x) || 'diário')])],
+    ];
+    const h = grupos.filter(g => g[1].length).map(([nome, l]) => '<div class="g">' + nome + '</div>' +
+      l.slice(0, 8).map(([tok, txt]) => '<button type="button" data-tok="' + esc(tok) + '">' + esc(txt) + '</button>').join('')).join('');
+    ed.querySelector('.fb-pick-l').innerHTML = h || '<div class="vazio" style="padding:6px 8px">Nada encontrado.</div>';
+  }
+  function fbInserir(ta, antes, depois, porLinha) {
+    const a = ta.selectionStart, b = ta.selectionEnd, v = ta.value;
+    let meio = v.slice(a, b), novo;
+    if (porLinha) {
+      const ini = v.lastIndexOf('\n', a - 1) + 1;
+      const bloco = v.slice(ini, b) || '';
+      novo = bloco.split('\n').map(l => antes + l).join('\n');
+      ta.value = v.slice(0, ini) + novo + v.slice(b);
+      ta.setSelectionRange(ini + novo.length, ini + novo.length);
+    } else {
+      if (!meio && depois) meio = 'texto';
+      novo = antes + meio + (depois || '');
+      ta.value = v.slice(0, a) + novo + v.slice(b);
+      if (depois) ta.setSelectionRange(a + antes.length, a + antes.length + meio.length);
+      else ta.setSelectionRange(a + novo.length, a + novo.length);
+    }
+    ta.focus(); ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+  function fbMostrarPick(ed, abrir) {
+    const pk = ed.querySelector('.fb-pick'), bt = ed.querySelector('[data-ed=ref]');
+    pk.hidden = !abrir; bt.setAttribute('aria-expanded', String(abrir));
+    if (abrir) { const i = pk.querySelector('input'); i.value = ''; fbPickLista(ed, ''); i.focus(); }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.fb-ed [data-ed], .fb-pick-l [data-tok]'); if (!b) return;
+    const ed = b.closest('.fb-ed'), ta = ed.querySelector('textarea');
+    if (b.dataset.tok) {
+      const tok = b.dataset.tok, a = ta.selectionStart, v = ta.value;
+      const esp1 = a > 0 && !/\s/.test(v[a - 1]) ? ' ' : '', esp2 = v[a] && !/\s/.test(v[a]) ? ' ' : '';
+      fbMostrarPick(ed, false); fbInserir(ta, esp1 + tok + esp2);
+      const m = tok.match(/^\[\[func:(.+)\]\]$/);
+      if (m && ed.closest('#fb-f')) fbJuntarFunc(m[1]);
+      return;
+    }
+    const acao = b.dataset.ed;
+    if (acao === 'b') fbInserir(ta, '**', '**');
+    else if (acao === 'i') fbInserir(ta, '*', '*');
+    else if (acao === 'lista') fbInserir(ta, '- ', '', true);
+    else if (acao === 'cit') fbInserir(ta, '> ', '', true);
+    else if (acao === 'ref') fbMostrarPick(ed, ed.querySelector('.fb-pick').hidden);
+    else if (acao === 'modelo') {
+      const f = ed.closest('form'), sec = (f.querySelector('[name=seccao]:checked') || {}).value || 'discussao';
+      const mod = fbSec(sec).modelo;
+      if (ta.value.includes(mod.split('\n')[0])) { ta.focus(); return; }
+      ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n\n' + mod : mod;
+      const p = ta.value.indexOf(':**', ta.value.length - mod.length) + 3;
+      ta.focus(); ta.setSelectionRange(p, p); ta.dispatchEvent(new Event('input', { bubbles: true }));
+    } else if (acao === 'ver') {
+      const pv = ed.querySelector('.fb-prev'), ver = pv.hidden;
+      if (ver) pv.innerHTML = fbMd(ta.value) || '<p class="vazio">Nada para mostrar ainda.</p>';
+      pv.hidden = !ver; ta.hidden = ver; b.setAttribute('aria-pressed', String(ver));
+      b.textContent = ver ? 'Escrever' : 'Pré-visualizar';
+      if (!ver) ta.focus();
+    }
+  });
+  document.addEventListener('input', e => { if (e.target.matches('.fb-pick input')) fbPickLista(e.target.closest('.fb-ed'), e.target.value); });
+  document.addEventListener('keydown', e => {
+    const t = e.target;
+    if (t.matches && t.matches('.fb-ed textarea') && (e.ctrlKey || e.metaKey) && /^[bi]$/i.test(e.key)) {
+      e.preventDefault(); fbInserir(t, e.key.toLowerCase() === 'b' ? '**' : '*', e.key.toLowerCase() === 'b' ? '**' : '*');
+    } else if (t.matches && t.matches('.fb-pick input, .fb-pick-l button')) {
+      const ed = t.closest('.fb-ed'), bts = [...ed.querySelectorAll('.fb-pick-l button')], i = bts.indexOf(t);
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); fbMostrarPick(ed, false); ed.querySelector('textarea').focus(); }
+      else if (e.key === 'Enter' && t.tagName === 'INPUT') { e.preventDefault(); if (bts[0]) bts[0].click(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); (bts[i + 1] || bts[0] || t).focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); (i > 0 ? bts[i - 1] : ed.querySelector('.fb-pick input')).focus(); }
+    }
+  }, true);
+
+  // ---------- rotas ----------
+  function fbRota() {
+    const a = rota.arg.split('/');
+    if (a[0] === 'p') return { post: parseInt(a[1], 10) || 0 };
+    return { sec: FB_SEC.some(s => s.id === a[0]) ? a[0] : '', area: FB_AREAS.some(x => x[0] === a[1]) ? a[1] : '' };
+  }
+  const fbLink = (sec, area) => 'feedback/' + (sec || 'tudo') + (area ? '/' + area : '');
+  const fbHref = ir => '#' + ir;
+
+  function fbTags(p, comFuncs) {
+    const s = fbSec(p.seccao), fs = p.funcs || [];
+    return '<div class="fb-tags"><span class="fb-tag s" style="--c:' + s.cor + '">' + esc(s.nome) + '</span><span class="fb-tag">' + esc(fbArea(p.area)) + '</span>' +
+      (comFuncs ? fs.slice(0, 2).map(f => '<a class="fb-tag f" href="#func/' + esc(f) + '" data-ir="func/' + esc(f) + '" title="Ver a funcionalidade">' + esc(fbFuncNome(f)) + '</a>').join('') +
+        (fs.length > 2 ? '<span class="fb-tag" title="' + esc(fs.slice(2).map(fbFuncNome).join(', ')) + '">+' + (fs.length - 2) + '</span>' : '') : '') +
+      (p.meu ? '<span class="fb-tag meu">tua</span>' : '') + '</div>';
+  }
+
+  // ---------- lista ----------
+  function vFeedback(el) {
+    if (fb.estado === 'nada') fbCarregar();
+    const r = fbRota();
+    if (r.post) {
+      if (fb.aberto !== r.post) { fb.aberto = r.post; fb.responder = fb.editarCom = null; fb.confirmar = ''; fbAbrir(r.post); }
+      el.innerHTML = fbDetalhe(r.post); return;
+    }
+    fb.aberto = null;
+    let h = '<div class="fb-cab"><div><h2>Críticas e Feedback</h2><p>Opiniões do orientador, de colegas e de quem experimentar o RIC: o que resultou, o que tem de melhorar e ideias novas. Escreve com franqueza: as críticas construtivas são as que mais ajudam.</p>' +
+      '<span class="priv">Privado: só quem tem a palavra-passe deste site vê esta secção.</span></div>' +
+      '<button class="btn-p" data-fb="novo"' + (fb.estado !== 'ok' ? ' disabled' : '') + '>+ Nova publicação</button></div>';
+    if (fb.estado === 'offline') { el.innerHTML = h + '<div class="fb-aviso">O feedback vive no site online (precisa do servidor para guardar as publicações). Abre o índice no endereço <code>do site (…workers.dev)</code> para ler e escrever.</div>'; return; }
+    if (fb.estado === 'erro') { el.innerHTML = h + '<div class="fb-aviso bad" role="alert">Não consegui carregar o feedback: ' + esc(fb.erro) + ' <button data-fb="recarregar">Tentar outra vez</button></div>'; return; }
+    if (fb.estado !== 'ok') { el.innerHTML = h + '<div class="fb-aviso" role="status">A carregar o feedback…</div>'; return; }
+
+    const naArea = fb.pubs.filter(p => !r.area || p.area === r.area);
+    const naSec = fb.pubs.filter(p => !r.sec || p.seccao === r.sec);
+    h += '<nav class="fb-secs" aria-label="Secções do feedback">' + [{ id: '', nome: 'Tudo', desc: 'Todas as publicações de todas as secções.', cor: 'var(--mut)' }, ...FB_SEC].map(s =>
+      '<button class="fb-sec' + (r.sec === s.id ? ' on' : '') + '"' + (r.sec === s.id ? ' aria-current="true"' : '') + ' style="--c:' + s.cor + '" data-ir="' + fbLink(s.id, r.area) + '"><b>' + esc(s.nome) + '</b>' +
+      '<span class="n">' + naArea.filter(p => !s.id || p.seccao === s.id).length + '<span class="so-leitor"> publicações</span></span><span class="l">' + esc(s.desc) + '</span></button>').join('') + '</nav>';
+    h += '<div class="fb-lay"><nav class="card fb-areas" aria-label="Feedback por área do projeto"><div class="mes-lbl">Por área do projeto</div>' +
+      [['', 'Todas as áreas'], ...FB_AREAS].map(([id, nome]) => '<button class="ld' + (r.area === id ? ' on' : '') + '"' + (r.area === id ? ' aria-current="true"' : '') + ' data-ir="' + fbLink(r.sec, id) + '">' + esc(nome) +
+        ' <span>' + naSec.filter(p => !id || p.area === id).length + '</span></button>').join('') + '</nav><div>';
+    // Funcionalidades que têm feedback (para o filtro).
+    const usadas = {};
+    fb.pubs.forEach(p => (p.funcs || []).forEach(f => { usadas[f] = (usadas[f] || 0) + 1; }));
+    if (fb.func && !usadas[fb.func]) fb.func = '';
+    h += '<div class="fb-barra" role="search"><input type="search" id="fb-q" placeholder="Pesquisar: título, texto, comentários, autor, funcionalidade…" aria-label="Pesquisar no feedback" value="' + esc(fb.q) + '">' +
+      '<select id="fb-func" aria-label="Filtrar por funcionalidade"><option value="">Todas as funcionalidades</option>' +
+        FB_AREAS.concat([['', 'Sem área']]).map(([ar, nomeA]) => {
+          const l = Object.keys(usadas).filter(f => (fbAreasDe(f)[0] || '') === ar).sort((a, b) => ordemFunc(a) - ordemFunc(b));
+          return l.length ? '<optgroup label="' + esc(nomeA) + '">' + l.map(f => '<option value="' + esc(f) + '"' + (fb.func === f ? ' selected' : '') + '>' + esc(fbFuncNome(f)) + ' (' + usadas[f] + ')</option>').join('') + '</optgroup>' : '';
+        }).join('') + '</select>' +
+      '<select id="fb-ordem" aria-label="Ordenar"><option value="atividade">Atividade recente</option><option value="novas">Mais recentes</option><option value="comentadas">Mais comentadas</option><option value="antigas">Mais antigas</option></select>' +
+      '<label><input type="checkbox" id="fb-meus"' + (fb.meus ? ' checked' : '') + '> só as minhas</label></div>' +
+      '<p class="fb-res" id="fb-res" role="status" aria-live="polite"></p><div class="fb-lista" id="fb-lista"></div></div></div>';
+    el.innerHTML = h;
+    $('fb-ordem').value = fb.ordem;
+    $('fb-q').oninput = e => { fb.q = e.target.value; fbLista(r); };
+    $('fb-ordem').onchange = e => { fb.ordem = e.target.value; fbLista(r); };
+    $('fb-func').onchange = e => { fb.func = e.target.value; fbLista(r); };
+    $('fb-meus').onchange = e => { fb.meus = e.target.checked; fbLista(r); };
+    fbLista(r);
+  }
+  const fbBusca = p => semAcentos([p.titulo, fbPlano(p.texto), p.autor, fbSec(p.seccao).nome, fbArea(p.area), (p.funcs || []).map(fbFuncNome).join(' '), fbPlano(p.ctexto), '#' + p.id].join(' '));
+  function fbLista(r) {
+    const t = semAcentos(fb.q.trim()), g = semAcentos(q);
+    const ORD = { atividade: (a, b) => b.atividade - a.atividade, novas: (a, b) => b.criado - a.criado, antigas: (a, b) => a.criado - b.criado,
+                  comentadas: (a, b) => b.ncom - a.ncom || b.atividade - a.atividade };
+    const lista = fb.pubs.filter(p => (!r.sec || p.seccao === r.sec) && (!r.area || p.area === r.area) && (!fb.meus || p.meu) &&
+      (!fb.func || (p.funcs || []).includes(fb.func)) && (!t || fbBusca(p).includes(t)) && (!g || fbBusca(p).includes(g))).sort(ORD[fb.ordem]);
+    const el = $('fb-lista');
+    const filtros = [r.sec && fbSec(r.sec).nome, r.area && fbArea(r.area), fb.func && fbFuncNome(fb.func), fb.meus && 'só as minhas', t && '“' + fb.q.trim() + '”'].filter(Boolean);
+    $('fb-res').textContent = lista.length + (lista.length === 1 ? ' publicação' : ' publicações') + (filtros.length ? ' · ' + filtros.join(' · ') : '');
+    if (!lista.length) {
+      el.innerHTML = '<div class="card vazio">' + (fb.pubs.length ? 'Nenhuma publicação com estes filtros.' :
+        'Ainda não há publicações. Sê o primeiro a dizer o que achas do RIC!') + ' <button class="btn-p" data-fb="novo" style="margin-left:6px">+ Nova publicação</button></div>';
+      return;
+    }
+    // Se a pesquisa só bateu nos comentários, diz isso no cartão.
+    const soNosComs = p => t && !semAcentos([p.titulo, fbPlano(p.texto)].join(' ')).includes(t) && semAcentos(fbPlano(p.ctexto)).includes(t);
+    el.innerHTML = lista.map(p => {
+      const s = fbSec(p.seccao);
+      return '<article class="card fb-item" style="--c:' + s.cor + '" data-ir="feedback/p/' + p.id + '" aria-labelledby="fbi' + p.id + '">' + fbTags(p, true) +
+        '<h3 id="fbi' + p.id + '"><a href="#feedback/p/' + p.id + '" data-ir="feedback/p/' + p.id + '">' + esc(p.titulo) + '</a></h3><p class="ex">' + esc(fbPlano(p.texto)) + '</p>' +
+        (soNosComs(p) ? '<p class="ex" style="margin-top:4px">💬 encontrado nos comentários</p>' : '') +
+        '<div class="fb-meta"><span>' + fbAvatar(p.autor) + esc(p.autor) + '</span><span>' + fbTempo(p.criado) + (p.editado ? ' · editada' : '') + '</span>' +
+        '<span>' + p.ncom + (p.ncom === 1 ? ' comentário' : ' comentários') + '</span>' +
+        (p.ncom && p.atividade > p.criado ? '<span>última resposta ' + fbTempo(p.atividade) + '</span>' : '') + '</div></article>';
+    }).join('');
+    realcar(el, fb.q.trim().toLowerCase()); realcar(el, q);
+  }
+
+  // ---------- publicação aberta ----------
+  function fbDetalhe(id) {
+    const d = fb.det[id] || { estado: 'carregar' };
+    const pl = fb.pubs.find(p => p.id === id);
+    const mig = (p) => '<nav class="fb-migalhas" aria-label="Onde estás"><a href="#feedback" data-ir="feedback">Feedback</a>' +
+      (p ? ' <span aria-hidden="true">›</span> <a href="' + fbHref(fbLink(p.seccao)) + '" data-ir="' + fbLink(p.seccao) + '">' + esc(fbSec(p.seccao).nome) + '</a>' +
+        ' <span aria-hidden="true">›</span> <a href="' + fbHref(fbLink(p.seccao, p.area)) + '" data-ir="' + fbLink(p.seccao, p.area) + '">' + esc(fbArea(p.area)) + '</a>' : '') + '</nav>';
+    if (d.estado === 'erro') return mig(pl) + '<div class="fb-aviso bad" role="alert">' + esc(d.erro) + '</div>';
+    if (!d.pub) return mig(pl) + '<div class="fb-aviso" role="status">A carregar…</div>';
+    const p = d.pub, s = fbSec(p.seccao);
+    const vivos = d.coms.filter(c => !c.eliminado).length;
+    const refs = fbRefs(p.texto + '\n' + d.coms.filter(c => !c.eliminado).map(c => c.texto).join('\n'));
+    const funcs = [...new Set([...(p.funcs || []), ...refs.funcs])].filter(f => FUNC[f] || (p.funcs || []).includes(f));
+
+    // Artigo
+    let a = '<article class="card fb-post" style="--c:' + s.cor + '" aria-labelledby="fb-tit">' + fbTags(p, false) +
+      '<h2 id="fb-tit">' + esc(p.titulo) + '</h2>' +
+      '<div class="fb-autor">' + fbAvatar(p.autor, true) + '<div><b>' + esc(p.autor) + '</b><span>' + fbTempo(p.criado, fbDataLonga(p.criado)) +
+        (p.editado ? ' · editada ' + fbTempo(p.editado) : '') + '</span></div></div>' +
+      '<div class="fb-md" style="--c:' + s.cor + '">' + fbMd(p.texto) + '</div>' +
+      '<div class="fb-acoes"><button data-fb="irComentar">💬 Comentar</button><button data-fb="copiar">🔗 Copiar ligação</button>' +
+      (p.meu ? '<button data-fb="editar">Editar</button><button data-fb="apagar"' + (fb.confirmar === 'p' ? ' class="btn-perigo"' : '') + '>' +
+        (fb.confirmar === 'p' ? 'Clica outra vez para eliminar (com os comentários)' : 'Eliminar') + '</button>' : '') + '</div>';
+    // Anterior / seguinte na mesma secção (por data de publicação).
+    const mesma = fb.pubs.filter(x => x.seccao === p.seccao).sort((x, y) => x.criado - y.criado);
+    const i = mesma.findIndex(x => x.id === p.id), ant = mesma[i - 1], seg = mesma[i + 1];
+    if (ant || seg) a += '<nav class="fb-nav" aria-label="Outras publicações em ' + esc(s.nome) + '">' +
+      (ant ? '<a href="#feedback/p/' + ant.id + '" data-ir="feedback/p/' + ant.id + '"><span>← anterior em ' + esc(s.nome) + '</span><b>' + esc(ant.titulo) + '</b></a>' : '') +
+      (seg ? '<a class="seg" href="#feedback/p/' + seg.id + '" data-ir="feedback/p/' + seg.id + '"><span>seguinte em ' + esc(s.nome) + ' →</span><b>' + esc(seg.titulo) + '</b></a>' : '') + '</nav>';
+    a += '</article>';
+
+    // Lado: detalhes, ligações, relacionadas
+    let lado = '<aside class="fb-lado" aria-label="Sobre esta publicação"><div class="card"><h3>Detalhes</h3><dl class="fb-dl">' +
+      '<dt>Secção</dt><dd><a href="' + fbHref(fbLink(p.seccao)) + '" data-ir="' + fbLink(p.seccao) + '">' + esc(s.nome) + '</a></dd>' +
+      '<dt>Área</dt><dd><a href="' + fbHref(fbLink('', p.area)) + '" data-ir="' + fbLink('', p.area) + '">' + esc(fbArea(p.area)) + '</a></dd>' +
+      '<dt>Autor</dt><dd>' + esc(p.autor) + '</dd><dt>Publicada</dt><dd>' + fbTempo(p.criado) + '</dd>' +
+      (p.editado ? '<dt>Editada</dt><dd>' + fbTempo(p.editado) + '</dd>' : '') +
+      '<dt>Comentários</dt><dd>' + vivos + (vivos && p.atividade > p.criado ? ' · último ' + fbTempo(p.atividade) : '') + '</dd></dl></div>';
+    lado += '<div class="card"><h3>Funcionalidades (' + funcs.length + ')</h3>' + (funcs.length ? '<ul class="fb-rl">' + funcs.map(f =>
+      '<li><a href="#func/' + esc(f) + '" data-ir="func/' + esc(f) + '">▶ ' + esc(fbFuncNome(f)) + (FUNC[f] ? '<small>' + esc(FUNC[f].descricao) + '</small>' : '') + '</a></li>').join('') + '</ul>'
+      : '<p class="vazio" style="margin:0">Nenhuma ligada.' + (p.meu ? ' Usa <b>Editar</b> para ligar as funcionalidades de que falas.' : '') + '</p>') + '</div>';
+    const outras = [
+      ...[...refs.decs].map(k => '<li><a href="#decisoes/' + k + '" data-ir="decisoes/' + k + '">' + esc(DEC[k].titulo) + '</a></li>'),
+      ...[...refs.pubs].filter(n => n !== p.id).map(n => { const x = fb.pubs.find(y => y.id === n); return '<li><a href="#feedback/p/' + n + '" data-ir="feedback/p/' + n + '">#' + n + ' ' + esc(x.titulo) + '<small>' + esc(fbSec(x.seccao).nome) + ' · ' + esc(fbArea(x.area)) + '</small></a></li>'; }),
+      ...[...refs.dias].map(dd => '<li><a href="#diario/' + dd + '" data-ir="diario/' + dd + '">📅 ' + longo(dd) + '<small>' + esc(tituloDia(porDia[dd])) + '</small></a></li>'),
+    ];
+    if (outras.length) lado += '<div class="card"><h3>Também referido</h3><ul class="fb-rl">' + outras.join('') + '</ul></div>';
+    const rel = fb.pubs.filter(x => x.id !== p.id).map(x => ({ x, n:
+      (x.funcs || []).filter(f => funcs.includes(f)).length * 3 + (x.area === p.area ? 2 : 0) + (x.seccao === p.seccao ? 1 : 0) +
+      (refs.pubs.has(x.id) || new RegExp('(^|[^\\w&/#-])#' + p.id + '\\b').test(x.texto) ? 4 : 0) }))
+      .filter(o => o.n >= 2).sort((u, v) => v.n - u.n || v.x.atividade - u.x.atividade).slice(0, 5);
+    if (rel.length) lado += '<div class="card"><h3>Relacionadas</h3><ul class="fb-rl">' + rel.map(({ x }) => '<li><a href="#feedback/p/' + x.id + '" data-ir="feedback/p/' + x.id + '">' + esc(x.titulo) +
+      '<small>' + esc(fbSec(x.seccao).nome) + ' · ' + esc(fbArea(x.area)) + ' · ' + x.ncom + ' coment.</small></a></li>').join('') + '</ul></div>';
+    lado += '</aside>';
+
+    // Comentários (conversa primeiro, a caixa para escrever no fim)
+    const filhos = {};
+    d.coms.forEach(c => { (filhos[c.pai || 0] = filhos[c.pai || 0] || []).push(c); });
+    const arvore = (pai, nivel) => (filhos[pai] || []).map(c => fbCom(c, nivel, arvore)).join('');
+    const com = '<section class="card fb-coms" aria-labelledby="fb-coms-t"><h3 id="fb-coms-t">Comentários (' + vivos + ')</h3>' +
+      (d.coms.length ? arvore(0, 0) : '<p class="vazio" style="margin:0 0 8px">Ainda sem comentários. Começa tu a conversa.</p>') +
+      '<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><h3 style="margin-bottom:6px">Escrever um comentário</h3>' +
+      fbFormCom('novo', '', 'O que achas? Concordas, discordas, tens mais detalhes?', 'Comentar') + '</div></section>';
+    return mig(p) + '<div class="fb-det">' + a + lado + com + '</div>';
+  }
+  function fbCom(c, nivel, arvore) {
+    let h = '<article class="fb-com' + (c.eliminado ? ' apagado' : '') + '" id="c' + c.id + '"' + (c.eliminado ? '' : ' aria-label="Comentário de ' + esc(c.autor) + '"') + '>';
+    if (c.eliminado) h += '<div class="fb-md" style="margin-left:0"><p>Comentário eliminado.</p></div>';
+    else {
+      h += '<div class="quem">' + fbAvatar(c.autor) + '<b>' + esc(c.autor) + '</b><span class="mut">' + fbTempo(c.criado) +
+        (c.editado ? ' · editado' : '') + '</span>' + (c.meu ? '<span class="fb-tag meu">teu</span>' : '') + '</div>';
+      if (fb.editarCom === c.id) h += fbFormCom('edit:' + c.id, c.texto, '', 'Guardar', true);
+      else {
+        h += '<div class="fb-md">' + fbMd(c.texto) + '</div><div class="fb-acoes" style="margin-top:2px"><button class="btn-l" data-fb="resp:' + c.id + '" aria-expanded="' + (fb.responder === c.id) + '">Responder</button>' +
+          (c.meu ? '<button class="btn-l" data-fb="cedit:' + c.id + '">Editar</button><button class="btn-l perigo" data-fb="capagar:' + c.id + '">' +
+            (fb.confirmar === 'c' + c.id ? 'Clica outra vez para eliminar' : 'Eliminar') + '</button>' : '') + '</div>';
+      }
+      if (fb.responder === c.id) h += fbFormCom('resp:' + c.id, '', 'Responder a ' + c.autor + '…', 'Responder', true);
+    }
+    // Respostas: recuadas até 3 níveis; mais fundo fica alinhado (para caber no telemóvel).
+    const sub = arvore(c.id, nivel + 1);
+    return h + (nivel >= 3 ? '</article>' + sub : sub + '</article>');
+  }
+  function fbFormCom(tipo, texto, ph, botao, cancelar) {
+    const pedeNome = tipo.slice(0, 4) !== 'edit';
+    return '<form class="fb-form" data-com="' + tipo + '">' + fbEditor({ valor: texto, ph, max: 3000, rotulo: ph || 'Comentário', foco: tipo !== 'novo' }) +
+      '<div class="linha">' + (pedeNome ? '<input name="nome" maxlength="40" required minlength="2" placeholder="O teu nome" value="' + esc(fbNome()) + '" aria-label="O teu nome">' : '') +
+      (cancelar ? '<button type="button" data-fb="cancelar">Cancelar</button>' : '') + '<button class="btn-p">' + botao + '</button></div></form>';
+  }
+
+  // Na página de uma funcionalidade: o feedback que fala dela.
+  function fbNaFunc(pasta) {
+    if (fb.estado !== 'ok') return '';
+    const l = fb.pubs.filter(p => (p.funcs || []).includes(pasta) || p.texto.includes('[[func:' + pasta + ']]')).sort((a, b) => b.atividade - a.atividade);
+    return '<h3>Feedback sobre esta funcionalidade (' + l.length + ')</h3>' + (l.length ? '<ul class="fb-rl">' + l.map(p => '<li><a href="#feedback/p/' + p.id + '" data-ir="feedback/p/' + p.id + '">' +
+      '<span class="fb-tag s" style="--c:' + fbSec(p.seccao).cor + ';margin-right:6px">' + esc(fbSec(p.seccao).nome) + '</span>' + esc(p.titulo) +
+      '<small>' + esc(p.autor) + ' · ' + fbQuando(p.criado) + ' · ' + p.ncom + ' coment.</small></a></li>').join('') + '</ul>' : '<p class="vazio">Ainda ninguém escreveu sobre esta funcionalidade.</p>') +
+      '<button class="chip" data-fb="novoFunc:' + esc(pasta) + '" style="margin-top:6px">+ Escrever sobre esta funcionalidade</button>';
+  }
+
+  // ---------- janela para criar / editar uma publicação ----------
+  function fbJuntarFunc(pasta) {
+    if (!pasta || fb.dlgFuncs.includes(pasta)) return;
+    if (fb.dlgFuncs.length >= FB_MAX_FUNCS) { $('fb-err').textContent = 'No máximo ' + FB_MAX_FUNCS + ' funcionalidades.'; return; }
+    fb.dlgFuncs.push(pasta); fbChips();
+  }
+  function fbChips() {
+    $('fb-fchips').innerHTML = fb.dlgFuncs.map(f => '<button type="button" class="chip" data-fdel="' + esc(f) + '" title="' + esc(fbFuncNome(f)) + '" aria-label="Tirar ' + esc(fbFuncNome(f)) + '">' + esc(fbFuncNome(f)) + ' <b aria-hidden="true">×</b></button>').join('');
+    if (!fb.editando && fb.rascunho) fb.rascunho.funcs = fb.dlgFuncs.slice();
+    if (fb.aoMudarFuncs) fb.aoMudarFuncs();
+  }
+  function fbDialogo(pub, funcInicial) {
+    const r = fbRota();
+    const v = pub || fb.rascunho || { seccao: r.sec, area: r.area, funcs: [], titulo: '', texto: '' };
+    fb.editando = !!pub;
+    fb.dlgFuncs = (v.funcs || []).slice();
+    if (funcInicial && !fb.dlgFuncs.includes(funcInicial)) fb.dlgFuncs.push(funcInicial);
+    const dlg = $('fb-dlg');
+    dlg.setAttribute('aria-labelledby', 'fb-dlg-t');
+    dlg.innerHTML = '<form method="dialog" id="fb-f" novalidate><h2 id="fb-dlg-t">' + (pub ? 'Editar publicação' : 'Nova publicação') + '</h2>' +
+      '<fieldset style="border:0;padding:0;margin:0"><legend class="passo">1 · Secção</legend><div class="seg-esc">' + FB_SEC.map(s =>
+        '<label style="--c:' + s.cor + '"><input type="radio" name="seccao" value="' + s.id + '"' + (v.seccao === s.id ? ' checked' : '') + '><span>' + esc(s.nome) + '<small>' + esc(s.curta) + '</small></span></label>').join('') + '</div></fieldset>' +
+      '<div class="fb-passo2"><span class="passo">2 · De que parte do projeto fala</span>' +
+      '<fieldset class="fb-bloco"><legend>Área do projeto <span class="obr">obrigatório</span></legend><div class="area-esc">' +
+        FB_AREAS.map(([id, nome]) => '<label><input type="radio" name="area" value="' + id + '"' + (v.area === id ? ' checked' : '') + '><span>' + esc(nome) + '</span></label>').join('') + '</div></fieldset>' +
+      '<div class="fb-bloco fb-fsel"><label for="fb-fin" class="leg">Funcionalidades <span class="opc">opcional · até ' + FB_MAX_FUNCS + '</span></label>' +
+        '<p class="ajuda" id="fb-fajuda">Liga a publicação às funcionalidades de que falas: aparece na página de cada uma.</p>' +
+        '<div id="fb-darea"></div>' +
+        '<div class="fb-esc" id="fb-esc"><span class="mini">Escolhidas</span><div class="chips" id="fb-fchips" aria-live="polite"></div></div>' +
+        '<div class="fb-combo"><input id="fb-fin" role="combobox" aria-expanded="false" aria-controls="fb-flist" aria-autocomplete="list" aria-describedby="fb-fajuda" autocomplete="off" placeholder="Procurar noutra área (ex.: lembretes, voz, rosto)…">' +
+        '<ul id="fb-flist" role="listbox" aria-label="Funcionalidades" hidden></ul></div></div></div>' +
+      '<div><span class="passo">3 · O que tens a dizer</span><div style="display:grid;gap:10px">' +
+      '<label class="campo">Título<input name="titulo" maxlength="120" placeholder="Resumo numa frase (ex.: O alerta não se ouve com a música alta)" value="' + esc(v.titulo) + '"></label>' +
+      '<div class="campo"><span style="display:flex;gap:8px;align-items:baseline">Texto <span class="cont mut" id="fb-cont"></span></span>' +
+        fbEditor({ valor: v.texto, max: 5000, modelo: true, rotulo: 'Texto da publicação', ph: 'O que achaste e porquê. Se for um problema: onde aconteceu e como repetir. Carrega em “Modelo” para teres as partes a preencher.' }) + '</div>' +
+      (pub ? '' : '<label class="campo">O teu nome<input name="nome" maxlength="40" placeholder="Como queres aparecer" value="' + esc(fbNome()) + '"></label>') +
+      '</div></div>' +
+      '<div class="fim"><span class="err" id="fb-err" role="alert"></span><button type="button" data-fb="fechar">Cancelar</button><button class="btn-p" id="fb-ok">' + (pub ? 'Guardar' : 'Publicar') + '</button></div></form>';
+    const f = $('fb-f');
+    fbChips();
+    const contar = () => { $('fb-cont').textContent = f.texto.value.length + ' / 5000'; };
+    contar();
+    // Funcionalidades ligadas à área: as da área escolhida aparecem logo como botões; a caixa procura em todas,
+    // agrupadas por área (a escolhida primeiro). Escolher uma funcionalidade sem área escolhida escolhe a área dela.
+    const fin = $('fb-fin'), fl = $('fb-flist');
+    let ativa = 0, itens = [], verTodas = false;
+    const areaAtual = () => (f.querySelector('[name=area]:checked') || {}).value || '';
+    const MOSTRAR = 10;
+    function desenharArea() {
+      const ar = areaAtual(), el = $('fb-darea');
+      $('fb-esc').hidden = !fb.dlgFuncs.length;
+      if (!ar) { el.innerHTML = '<p class="fb-semarea">↑ Escolhe primeiro a área: aparecem aqui as funcionalidades dela.</p>'; return; }
+      // Primeiro as que são principalmente desta área (1.ª área no catálogo), depois as que também tocam nela.
+      const l = fbDaArea(ar).sort((x, y) => (fbAreasDe(x.pasta)[0] !== ar) - (fbAreasDe(y.pasta)[0] !== ar));
+      if (!l.length) { el.innerHTML = '<p class="fb-semarea">Ainda não há funcionalidades em ' + esc(fbArea(ar)) + '. Podes procurar noutra área em baixo.</p>'; return; }
+      const vis = verTodas ? l : l.slice(0, MOSTRAR);
+      el.innerHTML = '<div class="fb-darea"><span class="mini">De ' + esc(fbArea(ar)) + ' (' + l.length + ') · clica para ligar</span><div class="fb-tog" role="group" aria-label="Funcionalidades de ' + esc(fbArea(ar)) + '">' +
+        vis.map(x => { const on = fb.dlgFuncs.includes(x.pasta); return '<button type="button" data-ftog="' + esc(x.pasta) + '" aria-pressed="' + on + '" title="' + esc(x.descricao) + '">' + (on ? '✓ ' : '+ ') + esc(x.titulo) + '</button>'; }).join('') +
+        (l.length > MOSTRAR ? '<button type="button" class="mais" data-fmais>' + (verTodas ? 'ver menos' : 'ver mais ' + (l.length - MOSTRAR)) + '</button>' : '') + '</div></div>';
+    }
+    fb.aoMudarFuncs = () => { desenharArea(); if (!fl.hidden) desenharLista(); };
+    const juntar = pasta => {
+      if (fb.dlgFuncs.includes(pasta)) { fb.dlgFuncs = fb.dlgFuncs.filter(y => y !== pasta); fbChips(); return; }
+      if (!areaAtual()) {
+        const r = f.querySelector('[name=area][value="' + fbAreasDe(pasta)[0] + '"]');
+        if (r) { r.checked = true; f.dispatchEvent(new Event('input')); }
+      }
+      fbJuntarFunc(pasta);
+    };
+    $('fb-darea').addEventListener('click', e => {
+      const b = e.target.closest('[data-ftog]');
+      if (b) { const p = b.dataset.ftog; juntar(p); const nb = f.querySelector('[data-ftog="' + p + '"]'); if (nb) nb.focus(); return; }
+      if (e.target.closest('[data-fmais]')) { verTodas = !verTodas; desenharArea(); }
+    });
+    function desenharLista() {
+      const t = semAcentos(fin.value.trim()), ar = areaAtual();
+      const txt = x => semAcentos(x.titulo + ' ' + x.pasta + ' ' + x.descricao);
+      const nome = x => semAcentos(x.titulo + ' ' + x.pasta.replace(/_/g, ' '));
+      let l = FUNCS.filter(x => !t || txt(x).includes(t));
+      if (t) l = [...l.filter(x => nome(x).includes(t)), ...l.filter(x => !nome(x).includes(t))];
+      // Grupo de cada uma: a área escolhida, se for dela; senão a área principal.
+      const grupo = x => { const as = fbAreasDe(x.pasta); return as.includes(ar) ? ar : (as[0] || ''); };
+      const ordem = [ar, ...FB_AREAS.map(a => a[0]).filter(a => a !== ar), ''].filter((a, i, v) => v.indexOf(a) === i);
+      itens = []; let h = '';
+      ordem.forEach(g => {
+        const lg = l.filter(x => grupo(x) === g); if (!lg.length) return;
+        h += '<li class="g" role="presentation">' + (g ? esc(fbArea(g)) : 'Sem área') + (g && g === ar ? ' · a tua área' : '') + '</li>';
+        lg.forEach(x => {
+          const i = itens.push(x) - 1, on = fb.dlgFuncs.includes(x.pasta);
+          h += '<li role="option" id="fbo' + i + '" data-i="' + i + '" aria-selected="' + on + '"><span class="ok" aria-hidden="true">' + (on ? '✓' : '') + '</span><span><b>' + esc(x.titulo) + '</b><small>' + esc(x.descricao) + '</small></span></li>';
+        });
+      });
+      fl.innerHTML = h || '<li class="g" role="presentation">Nenhuma funcionalidade com “' + esc(fin.value.trim()) + '”.</li>';
+      ativa = Math.min(ativa, Math.max(0, itens.length - 1)); marcar();
+    }
+    function marcar() {
+      fl.querySelectorAll('[role=option]').forEach(o => o.classList.toggle('on', +o.dataset.i === ativa));
+      const o = $('fbo' + ativa);
+      if (o) { fin.setAttribute('aria-activedescendant', o.id); o.scrollIntoView({ block: 'nearest' }); } else fin.removeAttribute('aria-activedescendant');
+    }
+    const abrir = () => { if (fl.hidden) { fl.hidden = false; fin.setAttribute('aria-expanded', 'true'); ativa = 0; } desenharLista(); };
+    const fecharL = () => { fl.hidden = true; fin.setAttribute('aria-expanded', 'false'); fin.removeAttribute('aria-activedescendant'); };
+    const alternar = i => { const x = itens[i]; if (!x) return; fin.value = ''; ativa = i; juntar(x.pasta); desenharLista(); fin.focus(); };
+    fin.addEventListener('focus', abrir);
+    fin.addEventListener('click', abrir);
+    fin.addEventListener('input', () => { ativa = 0; abrir(); });
+    fin.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== fin) fecharL(); }, 150));
+    fin.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { e.preventDefault(); if (fl.hidden) abrir(); else { ativa = Math.min(itens.length - 1, ativa + 1); marcar(); } }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); ativa = Math.max(0, ativa - 1); marcar(); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (!fl.hidden) alternar(ativa); }
+      else if (e.key === 'Escape' && !fl.hidden) { e.preventDefault(); fecharL(); }
+      else if (e.key === 'Backspace' && !fin.value && fb.dlgFuncs.length) { fb.dlgFuncs.pop(); fbChips(); }
+    });
+    fl.addEventListener('mousedown', e => e.preventDefault());   // não tirar o foco da caixa
+    fl.addEventListener('click', e => { const o = e.target.closest('[role=option]'); if (o) alternar(+o.dataset.i); });
+    f.querySelectorAll('[name=area]').forEach(r => r.addEventListener('change', () => { verTodas = false; fb.aoMudarFuncs(); }));
+    $('fb-fchips').addEventListener('click', e => { const b = e.target.closest('[data-fdel]'); if (b) { fb.dlgFuncs = fb.dlgFuncs.filter(x => x !== b.dataset.fdel); fbChips(); fin.focus(); } });
+    desenharArea();
+    f.addEventListener('input', e => {
+      if (e.target === f.texto) contar();
+      if (!pub) fb.rascunho = { seccao: (f.querySelector('[name=seccao]:checked') || {}).value || '', area: areaAtual(), funcs: fb.dlgFuncs.slice(), titulo: f.titulo.value, texto: f.texto.value };
+    });
+    f.addEventListener('submit', async e => {
+      e.preventDefault();
+      if (fb.aEnviar) return;
+      const dados = { seccao: (f.querySelector('[name=seccao]:checked') || {}).value || '', area: areaAtual(), titulo: f.titulo.value.trim(), texto: f.texto.value.trim() };
+      // As funcionalidades referidas no texto também ficam ligadas.
+      dados.funcs = [...new Set([...fb.dlgFuncs, ...fbRefs(dados.texto).funcs])].slice(0, FB_MAX_FUNCS);
+      if (!pub) dados.nome = f.nome.value.trim();
+      const falta = !dados.seccao ? ['Escolhe a secção.', f.querySelector('[name=seccao]')] : !dados.area ? ['Escolhe a área do projeto.', f.querySelector('[name=area]')]
+        : dados.titulo.length < 3 ? ['Escreve um título (pelo menos 3 letras).', f.titulo] : dados.texto.length < 3 ? ['Escreve o texto.', f.texto]
+        : !pub && dados.nome.length < 2 ? ['Diz o teu nome.', f.nome] : null;
+      if (falta) { $('fb-err').textContent = falta[0]; if (falta[1].hidden) f.querySelector('[data-ed=ver]').click(); falta[1].focus(); return; }
+      fb.aEnviar = true; $('fb-ok').disabled = true; $('fb-err').textContent = '';
+      try {
+        if (pub) {
+          const d = await fbApi('feedback/' + pub.id, 'PUT', dados);
+          fb.det[pub.id].pub = d.publicacao;
+          const i = fb.pubs.findIndex(x => x.id === pub.id); if (i >= 0) fb.pubs[i] = Object.assign({}, fb.pubs[i], d.publicacao, { ctexto: fb.pubs[i].ctexto });
+          dlg.close(); fbToast('Publicação atualizada.'); desenhar();
+        } else {
+          const d = await fbApi('feedback', 'POST', dados);
+          fbGuardarNome(dados.nome); fb.rascunho = null;
+          fb.pubs.unshift(d.publicacao); fb.det[d.publicacao.id] = { estado: 'ok', pub: d.publicacao, coms: [] };
+          fbContar();
+          dlg.close(); fbToast('Publicado!'); fb.aberto = d.publicacao.id; ir('feedback', 'p/' + d.publicacao.id);
+        }
+      } catch (err) { $('fb-err').textContent = err.message; }
+      finally { fb.aEnviar = false; const b = $('fb-ok'); if (b) b.disabled = false; }
+    });
+    dlg.addEventListener('close', () => { fb.aoMudarFuncs = null; }, { once: true });
+    dlg.showModal();
+    (pub ? f.titulo : (f.querySelector('[name=seccao]:checked') ? (areaAtual() ? f.titulo : f.querySelector('[name=area]')) : f.querySelector('[name=seccao]'))).focus();
+  }
+
+  // ---------- botões (data-fb) e formulários de comentário (data-com) ----------
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-fb]'); if (!b) return;
+    const [acao, arg] = b.dataset.fb.split(':'); const cid = parseInt(arg, 10);
+    const d = fb.aberto && fb.det[fb.aberto];
+    if (acao === 'novo') fbDialogo(null);
+    else if (acao === 'novoFunc') fbDialogo(null, arg);
+    else if (acao === 'fechar') $('fb-dlg').close();
+    else if (acao === 'recarregar') { fb.estado = 'nada'; desenhar(); }
+    else if (acao === 'editar' && d) fbDialogo(d.pub);
+    else if (acao === 'irComentar') { const t = document.querySelector('form[data-com=novo] textarea'); if (t) { t.scrollIntoView({ block: 'center' }); t.focus(); } }
+    else if (acao === 'copiar') {
+      const url = location.origin + location.pathname + '#feedback/p/' + fb.aberto;
+      try { await navigator.clipboard.writeText(url); fbToast('Ligação copiada.'); } catch (err) { fbToast(url); }
+    }
+    else if (acao === 'resp' || acao === 'cedit') {
+      if (acao === 'resp') { fb.responder = fb.responder === cid ? null : cid; fb.editarCom = null; }
+      else { fb.editarCom = cid; fb.responder = null; }
+      desenhar();
+      const t = document.querySelector('#v-feedback textarea[autofocus]'); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+    }
+    else if (acao === 'cancelar') { fb.responder = fb.editarCom = null; desenhar(); }
+    else if (acao === 'apagar' || acao === 'capagar') {
+      const chave = acao === 'apagar' ? 'p' : 'c' + cid;
+      if (fb.confirmar !== chave) {           // 1.º clique: pede confirmação no próprio botão (sem janelas do browser)
+        fb.confirmar = chave; desenhar();
+        const nb = document.querySelector('[data-fb="' + b.dataset.fb + '"]'); if (nb) nb.focus();
+        clearTimeout(fb.tConf); fb.tConf = setTimeout(() => { if (fb.confirmar === chave) { fb.confirmar = ''; if (rota.tab === 'feedback') desenhar(); } }, 5000);
+        return;
+      }
+      fb.confirmar = ''; b.disabled = true;
+      try {
+        if (acao === 'apagar') {
+          const sec = d.pub.seccao;
+          await fbApi('feedback/' + fb.aberto, 'DELETE');
+          fb.pubs = fb.pubs.filter(p => p.id !== fb.aberto); delete fb.det[fb.aberto];
+          fbContar();
+          fbToast('Publicação eliminada.'); ir('feedback', sec);
+        } else { await fbApi('comentarios/' + cid, 'DELETE'); fbToast('Comentário eliminado.'); await fbAbrir(fb.aberto); }
+      } catch (err) { fbToast(err.message, true); desenhar(); }
+    }
+  });
+  document.addEventListener('submit', async e => {
+    const f = e.target.closest('form[data-com]'); if (!f) return;
+    e.preventDefault();
+    if (fb.aEnviar || !fb.aberto) return;
+    const [tipo, arg] = f.dataset.com.split(':');
+    const texto = f.texto.value.trim();
+    if (!texto) { if (f.texto.hidden) f.querySelector('[data-ed=ver]').click(); f.texto.focus(); return; }
+    const nome = f.nome ? f.nome.value.trim() : '';
+    if (f.nome && nome.length < 2) { fbToast('Diz o teu nome (pelo menos 2 letras).', true); f.nome.focus(); return; }
+    fb.aEnviar = true; f.querySelectorAll('button').forEach(x => { x.disabled = true; });
+    try {
+      let novo = null;
+      if (tipo === 'edit') await fbApi('comentarios/' + arg, 'PUT', { texto });
+      else { novo = (await fbApi('feedback/' + fb.aberto + '/comentarios', 'POST', { texto, nome, pai: tipo === 'resp' ? parseInt(arg, 10) : null })).id; fbGuardarNome(nome); }
+      fb.responder = fb.editarCom = null;
+      fbToast(tipo === 'edit' ? 'Comentário atualizado.' : 'Comentário publicado.');
+      fb.aEnviar = false;
+      await fbAbrir(fb.aberto);
+      const alvo = document.getElementById('c' + (novo || arg)); if (alvo) alvo.scrollIntoView({ block: 'nearest' });
+    } catch (err) { fbToast(err.message, true); f.querySelectorAll('button').forEach(x => { x.disabled = false; }); }
+    finally { fb.aEnviar = false; }
+  });
+
+  // ---------- arranque ----------
+  $('sub').textContent = 'Pedro Albuquerque · atualizado a ' + D.gerado;
+  $('rodape').innerHTML = 'Gerado por <code>Tools/scripts/GerarIndice.ps1</code>. Diário e decisões: <code>docs/relatorio/</code> no repositório. Ficheiros: pasta <code>Provas</code> ao lado desta página.';
+  lerHash();
+  if (location.protocol !== 'file:') fbCarregar();   // para o separador Feedback mostrar logo o número de publicações
+  desenhar();
+})();
+</script>
+</body>
+</html>

@@ -74,6 +74,7 @@ Cada função aprofunda-se à vez: o que faz, o que precisa, o que cabe no prazo
 - **Figuras:** `docs/design/*.html`.
 - **Prosa PAP:** tom humano (Humanizer); specs densas não se “embelezam” à toa.
 - **Assistente:** o Claude Code lê primeiro [`CLAUDE.md`](CLAUDE.md) e depois este ficheiro.
+- **Site de provas (2026-12-03):** site privado com palavra-passe no Cloudflare Workers (`provas-ric`), gerado a partir de [`Tools/`](Tools/README.md). Diário em `docs/relatorio/diario/`, decisões em `docs/relatorio/decisoes.md`; fotos, vídeos, agenda e auto-testes na pasta `OneDrive\Documentos\PAP_RIC` (fora do git; nunca `ric-data`, `.env` nem áudio de pessoas). Depois de cada sessão: `AutoTeste.ps1` → `GerarIndice.ps1` → `PublicarSite.ps1`.
 
 ---
 

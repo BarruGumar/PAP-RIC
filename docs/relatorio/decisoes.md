@@ -1,0 +1,59 @@
+# Decisões do projeto
+
+Cada decisão grande do RIC, com a data em que ficou escrita. As primeiras vêm do `CONTEXTO-PAP.md` (§8–§10), da `docs/ARQUITETURA.md` e da `docs/PLANEAMENTO.md`. As novas entram aqui no dia em que se tomam.
+
+## D1 — Qwen com entrada de áudio fica de fora (2026-10-16)
+
+**Escolha:** o RIC não usa um Qwen que ouve áudio diretamente. O caminho é Whisper (ouvir) → LLM de texto → Piper (falar).
+**Porquê:** esse modelo não corre no Ollama e pede GPU.
+**Fonte:** `CONTEXTO-PAP.md` §9 e `docs/TABELA-LLMS.md`.
+
+---
+
+## D2 — Arquitetura acordada, níveis 0–5 (2026-10-25)
+
+**Escolha:** um só processo Python no equipamento: lembretes, base de dados SQLite, voz, LLM local e a página do rosto em `http://127.0.0.1:8787` (REST `/api/v1` + WS `/ws`). O plano cobre só o entregável da PAP; a visão completa fica documentada à parte.
+**Porquê:** regra de ouro — os lembretes e o núcleo offline não dependem da LLM nem da Internet.
+**Fonte:** `docs/ARQUITETURA.md` e `CONTEXTO-PAP.md` §8–§9.
+
+---
+
+## D3 — Corpo físico: um gato parado (2026-11-12)
+
+**Escolha:** gato de cabeça grande e tronco pequeno, parado, sem copiar uma personagem.
+**Fonte:** `CONTEXTO-PAP.md` §9 e `docs/estudos/VISUAL-E-CORPO.md`.
+
+---
+
+## D4 — Voz do RIC: Piper tugão medium (2026-11-14)
+
+**Escolha:** voz por defeito Piper `pt_PT-tugão-medium` (Piper 1.5.0). A versão antiga fica como cópia de segurança.
+**Alternativa:** Chatterbox (Resemble AI), testado e descartado por ser demasiado pesado e lento para o hardware alvo.
+**Fonte:** `docs/PLANEAMENTO.md` e `docs/codigo/ric_voice.md`.
+
+---
+
+## D5 — NUC5i3RYH é o caminho principal (2026-12-01)
+
+**Escolha:** o cérebro do RIC é um Intel NUC5i3RYH com 16 GB, com Linux Mint XFCE e Ollama `qwen2.5:3b`.
+**Alternativas:** Raspberry Pi 5 8 GB + AI HAT+ 2 fica como alternativa estudada; o DN2820FYK fica de reserva, porque não chega para LLM + reconhecimento de voz.
+**Fonte:** `CONTEXTO-PAP.md` §9–§10 e `docs/ARQUITETURA.md`.
+
+---
+
+## D6 — Lembretes por voz validados pelo programa (2026-12-03)
+
+**Problema:** o `qwen2.5:3b` inventava horas e títulos e confirmava lembretes que não tinha criado.
+**Escolha:** o modelo só propõe; o programa valida. A hora e o título têm de ser ditos pela pessoa (senão o RIC pergunta), as horas relativas («daqui a uma hora») são calculadas pelo relógio, o lembrete é único salvo «todos os dias», e as confirmações e a recusa de medicação são frases fixas.
+**Fonte:** `CONTEXTO-PAP.md` §9 e `docs/codigo/ric_llm.md`.
+
+---
+
+## D7 — Conversa contínua e resposta a alertas por voz (2026-12-03)
+
+**Problema:** cada frase precisava da wake word, mesmo para responder a uma pergunta do RIC.
+**Escolha:** depois de responder, bip e escuta sem wake word (~8 s após uma pergunta, ~4 s nos outros casos); pára com silêncio, despedida ou 6 turnos. Os alertas respondem-se por voz («já fiz» / «adia») sem LLM; um «sim» solto não confirma.
+**Porquê:** numa conversa, repetir «ei RIC» corta o ritmo; num lembrete de medicação, confirmar por engano é pior do que não perceber.
+**Fonte:** `CONTEXTO-PAP.md` §9 e `docs/CONVERSA-CONTINUA.md`.
+
+---

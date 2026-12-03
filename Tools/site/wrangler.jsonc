@@ -1,0 +1,25 @@
+// Configuração do site de provas (Cloudflare Workers + ficheiros estáticos).
+// O Tools/scripts/PublicarSite.ps1 copia isto para a pasta de preparação, junto com worker.js e public/.
+{
+  "name": "provas-ric",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  // Base de dados da secção Críticas e Feedback (Cloudflare D1, SQLite). As tabelas são criadas
+  // pelo próprio worker (feedback.js) no primeiro pedido. O id não é segredo: sem a conta, não dá acesso.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "provas-feedback",
+      "database_id": "cc7f0064-f9ba-468e-8810-af75b95790ef"
+    }
+  ]
+}
