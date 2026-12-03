@@ -4,8 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>RIC</title>
+  <link rel="preload" href="/fonts/atkinson-hyperlegible-400.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="/style.css" />
-  <link rel="stylesheet" href="/eye-shapes.css" />
 </head>
 <body>
   <main class="screen" id="app">
@@ -16,177 +16,73 @@
     </header>
 
     <section class="face-wrap" aria-live="polite">
-      <div
-        id="face"
-        class="face theme-eve state-idle"
-        data-expression="calm"
-        data-eye-style="ring"
-        role="img"
-        aria-label="Estado: idle"
-      >
+      <div id="face" class="face state-idle" data-expression="calm" role="img" aria-label="Estado: idle">
+        <!-- Geometria e expressões: app.js (FACES/MOUTHS), igual a docs/design/identidade-visual/canvas/Face.dc.html -->
         <svg class="face-svg" viewBox="0 0 200 120" aria-hidden="true">
           <defs>
-            <filter id="eye-glow" x="-80%" y="-80%" width="260%" height="260%">
-              <feGaussianBlur stdDeviation="4" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-            <radialGradient id="eye-fill" cx="42%" cy="36%" r="70%">
-              <stop offset="0%" stop-color="#f2ffff" />
-              <stop offset="35%" stop-color="#6ee9ff" />
-              <stop offset="78%" stop-color="#2bb8d6" />
-              <stop offset="100%" stop-color="#178aa8" />
-            </radialGradient>
-            <pattern
-              id="eye-scanlines"
-              width="3"
-              height="2.4"
-              patternUnits="userSpaceOnUse"
-            >
-              <rect width="3" height="1.15" fill="rgba(6, 28, 42, 0.38)" />
-            </pattern>
-            <pattern
-              id="eye-pixel-cols"
-              width="2.6"
-              height="2.6"
-              patternUnits="userSpaceOnUse"
-            >
-              <rect x="1.9" width="0.7" height="2.6" fill="rgba(4, 20, 32, 0.18)" />
-            </pattern>
-            <clipPath id="clip-eye-left">
-              <path
-                class="eye-clip-path eye-clip-l"
-                d="M 36,60 C 36,42.3 47.7,28 62,28 C 76.3,28 88,42.3 88,60 C 88,77.7 76.3,92 62,92 C 47.7,92 36,77.7 36,60 Z"
-              />
-            </clipPath>
-            <clipPath id="clip-eye-right">
-              <path
-                class="eye-clip-path eye-clip-r"
-                d="M 112,60 C 112,42.3 123.7,28 138,28 C 152.3,28 164,42.3 164,60 C 164,77.7 152.3,92 138,92 C 123.7,92 112,77.7 112,60 Z"
-              />
-            </clipPath>
+            <!-- Píxeis tipo LED: só olhos e boca -->
+            <pattern id="px-o" width="1.8" height="1.8" patternUnits="userSpaceOnUse"><rect class="px-o" x="0.08" y="0.08" width="1.64" height="1.64" rx="0.55" /></pattern>
+            <pattern id="px-i" width="1.8" height="1.8" patternUnits="userSpaceOnUse"><rect class="px-i" x="0.08" y="0.08" width="1.64" height="1.64" rx="0.55" /></pattern>
+            <pattern id="px-p" width="1.8" height="1.8" patternUnits="userSpaceOnUse"><rect class="px-p" x="0.08" y="0.08" width="1.64" height="1.64" rx="0.55" /></pattern>
+            <pattern id="px-h" width="1.8" height="1.8" patternUnits="userSpaceOnUse"><rect class="px-h" x="0.08" y="0.08" width="1.64" height="1.64" rx="0.55" /></pattern>
+            <pattern id="px-k" width="1.8" height="1.8" patternUnits="userSpaceOnUse"><rect class="px-k" x="0.08" y="0.08" width="1.64" height="1.64" rx="0.55" /></pattern>
+            <!-- Área fixa (a cara toda): com a caixa da forma, o brilho de traços finos ficava cortado -->
+            <filter id="face-glow" filterUnits="userSpaceOnUse" x="-30" y="-30" width="260" height="180"><feGaussianBlur stdDeviation="6" /></filter>
           </defs>
           <g class="eyes-pair">
-            <g class="eye-wrap eye-wrap-left">
-              <path
-                class="eye-bloom eye-bloom-l"
-                filter="url(#eye-glow)"
-                d="M 36,60 C 36,42.3 47.7,28 62,28 C 76.3,28 88,42.3 88,60 C 88,77.7 76.3,92 62,92 C 47.7,92 36,77.7 36,60 Z"
-              />
-              <path
-                class="eye-shape eye-shape-l"
-                d="M 36,60 C 36,42.3 47.7,28 62,28 C 76.3,28 88,42.3 88,60 C 88,77.7 76.3,92 62,92 C 47.7,92 36,77.7 36,60 Z"
-              />
-              <g clip-path="url(#clip-eye-left)">
-                <rect
-                  class="eye-scan"
-                  x="28"
-                  y="18"
-                  width="70"
-                  height="90"
-                  fill="url(#eye-scanlines)"
-                />
-                <rect
-                  class="eye-pixels"
-                  x="28"
-                  y="18"
-                  width="70"
-                  height="90"
-                  fill="url(#eye-pixel-cols)"
-                />
-                <ellipse class="eye-pupil eye-pupil-l" cx="62" cy="61" rx="4.6" ry="9.2" />
-                <ellipse
-                  class="eye-ring eye-ring-l"
-                  cx="62"
-                  cy="60"
-                  rx="24.2"
-                  ry="30.2"
-                  fill="none"
-                />
-                <ellipse class="eye-shine eye-shine-main" cx="51" cy="45" rx="5.2" ry="6.4" />
-                <ellipse class="eye-shine eye-shine-spec" cx="56" cy="41" rx="2" ry="2.4" />
+            <g class="eye eye-l">
+              <g class="eye-oval">
+                <ellipse class="glow" filter="url(#face-glow)" />
+                <ellipse class="outer" />
+                <ellipse class="iris" />
+                <ellipse class="pupil" />
+                <ellipse class="shine" />
+              </g>
+              <g class="eye-line">
+                <path class="glow" filter="url(#face-glow)" />
+                <path class="line" />
               </g>
             </g>
-            <g class="eye-wrap eye-wrap-right">
-              <path
-                class="eye-bloom eye-bloom-r"
-                filter="url(#eye-glow)"
-                d="M 112,60 C 112,42.3 123.7,28 138,28 C 152.3,28 164,42.3 164,60 C 164,77.7 152.3,92 138,92 C 123.7,92 112,77.7 112,60 Z"
-              />
-              <path
-                class="eye-shape eye-shape-r"
-                d="M 112,60 C 112,42.3 123.7,28 138,28 C 152.3,28 164,42.3 164,60 C 164,77.7 152.3,92 138,92 C 123.7,92 112,77.7 112,60 Z"
-              />
-              <g clip-path="url(#clip-eye-right)">
-                <rect
-                  class="eye-scan"
-                  x="104"
-                  y="18"
-                  width="70"
-                  height="90"
-                  fill="url(#eye-scanlines)"
-                />
-                <rect
-                  class="eye-pixels"
-                  x="104"
-                  y="18"
-                  width="70"
-                  height="90"
-                  fill="url(#eye-pixel-cols)"
-                />
-                <ellipse class="eye-pupil eye-pupil-r" cx="138" cy="61" rx="4.6" ry="9.2" />
-                <ellipse
-                  class="eye-ring eye-ring-r"
-                  cx="138"
-                  cy="60"
-                  rx="24.2"
-                  ry="30.2"
-                  fill="none"
-                />
-                <ellipse class="eye-shine eye-shine-main" cx="127" cy="45" rx="5.2" ry="6.4" />
-                <ellipse class="eye-shine eye-shine-spec" cx="132" cy="41" rx="2" ry="2.4" />
+            <g class="eye eye-r">
+              <g class="eye-oval">
+                <ellipse class="glow" filter="url(#face-glow)" />
+                <ellipse class="outer" />
+                <ellipse class="iris" />
+                <ellipse class="pupil" />
+                <ellipse class="shine" />
+              </g>
+              <g class="eye-line">
+                <path class="glow" filter="url(#face-glow)" />
+                <path class="line" />
               </g>
             </g>
           </g>
+          <g class="blush">
+            <ellipse cx="38" cy="84" rx="10" ry="5.5" />
+            <ellipse cx="162" cy="84" rx="10" ry="5.5" />
+          </g>
+          <!-- Duas bocas: troca suave (fade) quando a forma muda de tipo -->
+          <g class="mouth"><path class="glow" filter="url(#face-glow)" /><path class="line" /></g>
+          <g class="mouth"><path class="glow" filter="url(#face-glow)" /><path class="line" /></g>
         </svg>
       </div>
       <p id="state-label" class="state-label">À espera</p>
       <p id="heard" class="spoken" aria-live="polite"></p>
-      <p id="spoken-hint" class="spoken-hint">(diz a palavra de ativação ou toca no ecrã)</p>
+      <p id="spoken-hint" class="spoken-hint">Diz a palavra de ativação ou toca no ecrã</p>
     </section>
 
     <div id="controls" class="controls" hidden>
       <aside class="library-panel" aria-label="Biblioteca local">
-        <button
-          type="button"
-          id="btn-lib-music"
-          class="btn btn-line btn-lib"
-          data-library="musica"
-          aria-label="Abrir biblioteca de músicas"
-          aria-expanded="false"
-        >
+        <button type="button" id="btn-lib-music" class="btn btn-line btn-lib" data-library="musica" aria-label="Abrir biblioteca de músicas" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l12-2v13" /><circle cx="6" cy="18" r="3" /><circle cx="18" cy="16" r="3" /></svg>
           Música
         </button>
-        <button
-          type="button"
-          id="btn-lib-stories"
-          class="btn btn-line btn-lib"
-          data-library="historias"
-          aria-label="Abrir coleção de histórias"
-          aria-expanded="false"
-        >
+        <button type="button" id="btn-lib-stories" class="btn btn-line btn-lib" data-library="historias" aria-label="Abrir coleção de histórias" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z" /></svg>
           Histórias
         </button>
-        <button
-          type="button"
-          id="btn-lib-books"
-          class="btn btn-line btn-lib"
-          data-library="livros"
-          aria-label="Abrir audiolivros locais"
-          aria-expanded="false"
-        >
+        <button type="button" id="btn-lib-books" class="btn btn-line btn-lib" data-library="livros" aria-label="Abrir audiolivros locais" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H2z" /><path d="M22 5h-7a3 3 0 0 0-3 3v12a2 2 0 0 1 2-2h8z" /></svg>
           Livros
         </button>
         <div id="library-widget" class="floating-widget" hidden>
@@ -198,12 +94,17 @@
       </aside>
 
       <div class="center-actions">
-        <button type="button" id="btn-talk" class="btn btn-line btn-mic" aria-label="Falar">
-          Falar
-        </button>
-        <button type="button" id="btn-add" class="btn btn-line" aria-label="Adicionar lembrete">
-          + Lembrete
-        </button>
+        <p class="close-hint">Toca na cara para fechar</p>
+        <div class="center-buttons">
+          <button type="button" id="btn-talk" class="btn btn-primary btn-big btn-mic" aria-label="Falar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 11a7 7 0 0 0 14 0" /><path d="M12 18v4" /></svg>
+            <span id="btn-talk-label">Falar</span>
+          </button>
+          <button type="button" id="btn-add" class="btn btn-line btn-big" aria-label="Adicionar lembrete">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            Lembrete
+          </button>
+        </div>
       </div>
 
       <section id="create-panel" class="create" aria-label="Novo lembrete simples" hidden>
@@ -236,7 +137,7 @@
       <p id="alert-msg" class="alert-msg" role="alert"></p>
       <div class="alert-actions">
         <button type="button" id="btn-confirm" class="btn btn-primary" aria-label="Já fiz">Já fiz</button>
-        <button type="button" id="btn-snooze" class="btn btn-quiet" aria-label="Adiar 10 minutos">Adiar (10 min)</button>
+        <button type="button" id="btn-snooze" class="btn btn-quiet" aria-label="Adiar 10 minutos">Adiar 10 min</button>
       </div>
     </section>
 
@@ -266,46 +167,26 @@
         </button>
       </div>
 
-      <div class="debug-section face-controls" aria-label="Cara EVE">
-        <p class="debug-section-title">Versão dos olhos</p>
-        <div class="eye-style-lab" role="group" aria-label="Versão dos olhos">
-          <button
-            type="button"
-            class="btn btn-eye-style is-active"
-            data-eye-style="ring"
-            aria-pressed="true"
-            aria-label="Olho A: anel e highlight"
-          >
-            Olho A · anel
-          </button>
-          <button
-            type="button"
-            class="btn btn-eye-style"
-            data-eye-style="pupil"
-            aria-pressed="false"
-            aria-label="Olho B: anel, highlight e pupila"
-          >
-            Olho B · pupila
-          </button>
+      <div class="debug-section">
+        <p class="debug-section-title">Expressões da cara</p>
+        <div class="expr-grid" role="group" aria-label="Pré-visualizar expressões">
+          <button type="button" class="btn btn-expr" data-expression="calm">Calmo</button>
+          <button type="button" class="btn btn-expr" data-expression="hello">Olá</button>
+          <button type="button" class="btn btn-expr" data-expression="curious">A ouvir</button>
+          <button type="button" class="btn btn-expr" data-expression="think">A pensar</button>
+          <button type="button" class="btn btn-expr" data-expression="talk">A falar</button>
+          <button type="button" class="btn btn-expr" data-expression="focus">Focado</button>
+          <button type="button" class="btn btn-expr" data-expression="happy">Contente</button>
+          <button type="button" class="btn btn-expr" data-expression="laugh">A rir</button>
+          <button type="button" class="btn btn-expr" data-expression="wink">A piscar o olho</button>
+          <button type="button" class="btn btn-expr" data-expression="tender">Ternura</button>
+          <button type="button" class="btn btn-expr" data-expression="music">A ouvir música</button>
+          <button type="button" class="btn btn-expr" data-expression="surprised">Surpreso</button>
+          <button type="button" class="btn btn-expr" data-expression="confused">Confuso</button>
+          <button type="button" class="btn btn-expr" data-expression="sad">Triste</button>
+          <button type="button" class="btn btn-expr" data-expression="sleepy">Com sono</button>
+          <button type="button" class="btn btn-expr" data-expression="alert">Alerta</button>
         </div>
-        <details class="expr-lab">
-          <summary>Laboratório de expressões</summary>
-          <div class="expr-grid" role="group" aria-label="Pré-visualizar expressões">
-            <button type="button" class="btn btn-expr" data-expression="calm" aria-label="Calmo">Calmo</button>
-            <button type="button" class="btn btn-expr" data-expression="curious" aria-label="Curioso">Curioso</button>
-            <button type="button" class="btn btn-expr" data-expression="think" aria-label="A pensar">Pensar</button>
-            <button type="button" class="btn btn-expr" data-expression="talk" aria-label="A falar">Falar</button>
-            <button type="button" class="btn btn-expr" data-expression="alert" aria-label="Alerta">Alerta</button>
-            <button type="button" class="btn btn-expr" data-expression="focus" aria-label="Focado">Focado</button>
-            <button type="button" class="btn btn-expr" data-expression="happy" aria-label="Contente">Contente</button>
-            <button type="button" class="btn btn-expr" data-expression="sad" aria-label="Triste">Triste</button>
-            <button type="button" class="btn btn-expr" data-expression="surprised" aria-label="Surpreso">Surpreso</button>
-            <button type="button" class="btn btn-expr" data-expression="sleepy" aria-label="Sonolento">Sono</button>
-            <button type="button" class="btn btn-expr" data-expression="confused" aria-label="Confuso">Confuso</button>
-            <button type="button" class="btn btn-expr" data-expression="wink" aria-label="Piscar um olho">Pisca</button>
-            <button type="button" class="btn btn-expr" data-expression="blink" aria-label="Piscar">Piscar</button>
-          </div>
-        </details>
       </div>
     </aside>
   </main>

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Componente: cara do RIC</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:{{w}}px;height:{{h}}px;display:flex;align-items:center;justify-content:center">
+<svg viewBox="0 0 200 120" width="{{w}}" height="{{h}}" role="img" aria-label="{{label}}">
+<defs>
+<pattern id="{{idO}}" width="1.8" height="1.8" patternUnits="userSpaceOnUse"><rect x="0.08" y="0.08" width="1.64" height="1.64" rx="0.55" fill="{{c.o}}"></rect></pattern>
+<pattern id="{{idI}}" width="1.8" height="1.8" patternUnits="userSpaceOnUse"><rect x="0.08" y="0.08" width="1.64" height="1.64" rx="0.55" fill="{{c.i}}"></rect></pattern>
+<pattern id="{{idP}}" width="1.8" height="1.8" patternUnits="userSpaceOnUse"><rect x="0.08" y="0.08" width="1.64" height="1.64" rx="0.55" fill="{{c.p}}"></rect></pattern>
+<pattern id="{{idH}}" width="1.8" height="1.8" patternUnits="userSpaceOnUse"><rect x="0.08" y="0.08" width="1.64" height="1.64" rx="0.55" fill="#f4ffff"></rect></pattern>
+<pattern id="{{idK}}" width="1.8" height="1.8" patternUnits="userSpaceOnUse"><rect x="0.08" y="0.08" width="1.64" height="1.64" rx="0.55" fill="#ff9ec0"></rect></pattern>
+<filter id="{{idB}}" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"></feGaussianBlur></filter>
+</defs>
+<sc-for list="{{eyes}}" as="e" hint-placeholder-count="2">
+<sc-if value="{{e.isO}}" hint-placeholder-val="{{ true }}">
+<ellipse cx="{{e.cx}}" cy="{{e.cy}}" rx="{{e.rx}}" ry="{{e.ry}}" fill="{{c.o}}" filter="{{urlB}}" opacity="0.7"></ellipse>
+<ellipse cx="{{e.cx}}" cy="{{e.cy}}" rx="{{e.rx}}" ry="{{e.ry}}" fill="{{urlO}}"></ellipse>
+<ellipse cx="{{e.cx}}" cy="{{e.cy}}" rx="{{e.irx}}" ry="{{e.iry}}" fill="{{urlI}}"></ellipse>
+<ellipse cx="{{e.px}}" cy="{{e.py}}" rx="{{e.prx}}" ry="{{e.pry}}" fill="{{urlP}}"></ellipse>
+<ellipse cx="{{e.hx}}" cy="{{e.hy}}" rx="{{e.hr}}" ry="{{e.hr}}" fill="{{urlH}}"></ellipse>
+</sc-if>
+<sc-if value="{{e.isStroke}}" hint-placeholder-val="{{ false }}">
+<path d="{{e.d}}" fill="none" stroke="{{c.o}}" stroke-width="7" stroke-linecap="round" filter="{{urlB}}" opacity="0.7"></path>
+<path d="{{e.d}}" fill="none" stroke="{{urlO}}" stroke-width="6.5" stroke-linecap="round"></path>
+</sc-if>
+<sc-if value="{{e.isFill}}" hint-placeholder-val="{{ false }}">
+<path d="{{e.d}}" fill="{{c.o}}" filter="{{urlB}}" opacity="0.7"></path>
+<path d="{{e.d}}" fill="{{urlO}}"></path>
+</sc-if>
+</sc-for>
+<sc-if value="{{blush}}" hint-placeholder-val="{{ false }}">
+<ellipse cx="38" cy="84" rx="10" ry="5.5" fill="{{urlK}}" opacity="0.75"></ellipse>
+<ellipse cx="162" cy="84" rx="10" ry="5.5" fill="{{urlK}}" opacity="0.75"></ellipse>
+</sc-if>
+<sc-if value="{{mouthD}}" hint-placeholder-val="{{ false }}">
+<path d="{{mouthD}}" fill="{{mouthGlowFill}}" stroke="{{c.o}}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" filter="{{urlB}}" opacity="0.6"></path>
+<path d="{{mouthD}}" fill="{{mouthFill}}" stroke="{{urlO}}" stroke-width="4.8" stroke-linecap="round" stroke-linejoin="round"></path>
+</sc-if>
+</svg>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"variant":{"editor":"enum","options":["A","B"],"default":"B"},"expression":{"editor":"enum","options":["calm","hello","curious","think","talk","focus","happy","laugh","wink","tender","music","surprised","confused","sad","sleepy","alert"],"default":"calm"},"size":{"editor":"int","default":400,"min":80,"max":900},"$preview":{"width":400,"height":240}}'>
+class Component extends DCLogic {
+renderVals() {
+const v = this.props.variant ?? 'B';
+const ex = this.props.expression ?? 'calm';
+const w = this.props.size ?? 400;
+// olhos: o = oval com anel e pupila; up = arco de alegria; down = fechado e relaxado; half = meio fechado; sad = pálpebra descaída
+const o = (cx, cy, rx, ry, dx, dy, s) => ({ t: 'o', cx, cy, rx, ry, dx: dx || 0, dy: dy || 0, s: s || 1 });
+const sh = (t, cx, cy, rx, ry, side) => ({ t, cx, cy, rx, ry, side });
+const M = {
+smile: ['M84 94 Q100 104 116 94', 0],
+big: ['M82 90 Q100 91 118 90 Q114 110 100 110 Q86 110 82 90 Z', 1],
+laugh: ['M79 88 Q100 89 121 88 Q117 115 100 115 Q83 115 79 88 Z', 1],
+talk: ['M86 90 Q100 91 114 90 Q111 108 100 108 Q89 108 86 90 Z', 1],
+o: ['M94 99 a6 7 0 1 0 12 0 a6 7 0 1 0 -12 0', 0],
+bigo: ['M92 100 a8 9 0 1 0 16 0 a8 9 0 1 0 -16 0', 0],
+smallo: ['M96 99 a4 4.5 0 1 0 8 0 a4 4.5 0 1 0 -8 0', 0],
+flat: ['M90 97 L110 97', 0],
+side: ['M90 98 L114 94', 0],
+frown: ['M86 102 Q100 92 114 102', 0],
+wavy: ['M84 98 Q90 93 96 98 Q102 103 108 98 Q113 94 116 97', 0]
+};
+const E = {
+calm: { l: o(62, 54, 19, 26, 0, 1), r: o(138, 54, 19, 26, 0, 1), m: 'smile' },
+hello: { l: o(62, 52, 20, 28, 0, 0, 1.05), r: o(138, 52, 20, 28, 0, 0, 1.05), m: 'big' },
+curious: { l: o(62, 52, 21, 29, 0, 0, 1.15), r: o(138, 50, 21, 30, 0, 0, 1.15), m: 'o' },
+think: { l: o(64, 50, 18, 22, 5, -6, 0.9), r: o(140, 50, 18, 22, 5, -6, 0.9), m: 'side' },
+talk: { l: o(62, 56, 19, 22, 0, 1), r: o(138, 56, 19, 22, 0, 1), m: 'talk' },
+focus: { l: o(62, 56, 19, 14, 0, 0, 0.9), r: o(138, 56, 19, 14, 0, 0, 0.9), m: 'flat' },
+happy: { l: sh('up', 62, 56, 19, 22), r: sh('up', 138, 56, 19, 22), m: 'big' },
+laugh: { l: sh('up', 62, 52, 20, 24), r: sh('up', 138, 52, 20, 24), m: 'laugh' },
+wink: { l: o(62, 54, 19, 26, 0, 1), r: sh('up', 138, 56, 19, 22), m: 'smile' },
+tender: { l: sh('up', 62, 56, 17, 18), r: sh('up', 138, 56, 17, 18), m: 'smile', blush: 1 },
+music: { l: sh('down', 62, 54, 19, 22), r: sh('down', 138, 54, 19, 22), m: 'smallo' },
+surprised: { l: o(62, 50, 23, 30, 0, 0, 0.55), r: o(138, 50, 23, 30, 0, 0, 0.55), m: 'bigo' },
+confused: { l: o(62, 54, 19, 26, 0, 1), r: o(138, 50, 15, 20, -3, -2, 0.9), m: 'wavy' },
+sad: { l: sh('sad', 62, 56, 19, 24, 'l'), r: sh('sad', 138, 56, 19, 24, 'r'), m: 'frown' },
+sleepy: { l: sh('half', 62, 54, 19, 24), r: sh('half', 138, 54, 19, 24), m: 'smallo' },
+alert: { l: o(62, 52, 22, 31, 0, 0, 0.7), r: o(138, 52, 22, 31, 0, 0, 0.7), m: 'o' }
+};
+const e = E[ex] || E.calm;
+const al = ex === 'alert';
+const c = al ? { o: '#ffb35c', i: '#e5862a', p: '#4a2405' } : { o: '#6ee9ff', i: '#2bb8d6', p: '#0b3d52' };
+const eye = (a) => {
+if (a.t === 'o') return {
+isO: true, isStroke: false, isFill: false, cx: a.cx, cy: a.cy, rx: a.rx, ry: a.ry,
+irx: a.rx * 0.74, iry: a.ry * 0.78,
+px: a.cx + a.dx, py: a.cy + a.dy, prx: a.rx * 0.2 * a.s, pry: a.ry * 0.56 * a.s,
+hx: a.cx - a.rx * 0.4, hy: a.cy - a.ry * 0.45, hr: a.rx * 0.18
+};
+const { cx, cy, rx, ry } = a;
+let d = '', stroke = false;
+if (a.t === 'up') { d = `M${cx - rx} ${cy + ry * 0.25} Q${cx} ${cy - ry * 0.95} ${cx + rx} ${cy + ry * 0.25}`; stroke = true; }
+if (a.t === 'down') { d = `M${cx - rx} ${cy} Q${cx} ${cy + ry * 0.6} ${cx + rx} ${cy}`; stroke = true; }
+if (a.t === 'half') d = `M${cx - rx} ${cy + 2} Q${cx - rx} ${cy + ry * 0.95} ${cx} ${cy + ry * 0.95} Q${cx + rx} ${cy + ry * 0.95} ${cx + rx} ${cy + 2} Z`;
+if (a.t === 'sad') {
+const ox = a.side === 'l' ? cx - rx : cx + rx, ix = a.side === 'l' ? cx + rx : cx - rx;
+d = `M${ox} ${cy - ry * 0.05} L${ix} ${cy - ry * 0.6} Q${ix} ${cy + ry * 0.95} ${cx} ${cy + ry * 0.95} Q${ox} ${cy + ry * 0.95} ${ox} ${cy - ry * 0.05} Z`;
+}
+return { isO: false, isStroke: stroke, isFill: !stroke, d };
+};
+const uid = v + '-' + ex;
+const id = (k) => 'ric-' + k + '-' + uid;
+const url = (k) => 'url(#' + id(k) + ')';
+const names = { calm: 'calmo', hello: 'olá', curious: 'a ouvir', think: 'a pensar', talk: 'a falar', focus: 'focado', happy: 'contente', laugh: 'a rir', wink: 'a piscar o olho', tender: 'com ternura', music: 'a ouvir música', surprised: 'surpreso', confused: 'confuso', sad: 'triste', sleepy: 'com sono', alert: 'alerta' };
+const mm = M[e.m] || M.smile;
+const withMouth = v === 'B';
+return {
+w: w, h: Math.round(w * 0.6), c: c, eyes: [eye(e.l), eye(e.r)], blush: !!e.blush,
+idO: id('o'), idI: id('i'), idP: id('p'), idH: id('h'), idK: id('k'), idB: id('b'),
+urlO: url('o'), urlI: url('i'), urlP: url('p'), urlH: url('h'), urlK: url('k'), urlB: url('b'),
+mouthD: withMouth ? mm[0] : '',
+mouthFill: mm[1] ? url('o') : 'none',
+mouthGlowFill: mm[1] ? c.o : 'none',
+label: 'Cara do RIC, ' + (names[ex] || ex)
+};
+}
+}
+</script>
+</body>
+</html>

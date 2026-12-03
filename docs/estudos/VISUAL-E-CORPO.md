@@ -68,7 +68,7 @@ Como se monta, parado, com material reaproveitado:
 - O tronco fica por baixo e é mais baixo do que a cabeça. Pode ser espuma, cartão ou tecido, cosido ou colado, sem motores.
 - Os braços, se existirem, são peça fixa. Não agarram nem gesticulam.
 - A cauda é uma curva fixa, para o lado.
-- Um pano ao pescoço usa a cor do RIC, o verde-água do ecrã, para o conjunto ser o companheiro do projeto.
+- Um pano ao pescoço usa a cor do RIC, o **ciano dos olhos** (`#6ee9ff`), para o conjunto ser o companheiro do projeto (decidido a 2026-12-03, ver abaixo).
 - A altura do ecrã fica à altura dos olhos de quem está sentado.
 
 ## O que isto muda no visual
@@ -77,9 +77,20 @@ O protótipo já tem um rosto redondo, olhos e boca, em `ric/web/index.html` (es
 
 Nesta PAP o corpo, se existir, é um suporte parado:
 
-- O ecrã é a cabeça. Ecrã tactile no NUC, na vertical, à altura de quem está sentado. O Pepper usa cerca de 120 cm como referência de conversa, não como medida obrigatória.
+- O ecrã é a cabeça. Ecrã tactile no NUC, na horizontal (decidido a 2026-12-03), à altura de quem está sentado. O Pepper usa cerca de 120 cm como referência de conversa, não como medida obrigatória.
 - A cara é abstrata: círculo, dois olhos, uma boca. Sem fotografia de pessoa, sem pele, sem dentes.
 - O corpo à volta do ecrã é o gato pequeno descrito acima: cabeça grande, tronco curto, cauda fixa. Lê-se como animal de companhia, não como manequim.
 - Braços, pernas, rodas e dança não entram. O artigo do Rudy mostra que isso existe noutros robôs e que as pessoas temem a complexidade técnica.
 
 O ecrã, quando se trabalhar o visual, mantém texto grande, poucos controlos e o alerta do lembrete por cima da conversa. O rosto muda de estado quando ouve, pensa ou avisa, para se perceber que está presente sem precisar de um corpo que se mexa.
+
+## Identidade visual decidida (2026-12-03)
+
+Especificação completa em [`docs/design/identidade-visual/IDENTIDADE.md`](../design/identidade-visual/IDENTIDADE.md); está no código desde esse dia (`ric/web/static/`).
+
+- **Com boca** (versão B). Os estudos acima pediam olhos e boca simples; a boca ajuda a ler a expressão de longe.
+- **Olhos ciano com píxeis** tipo LED: oval com anel claro, íris, pupila vertical e ponto de brilho. Os píxeis ficam só nos olhos e na boca; o fundo continua liso e escuro.
+- No alerta, olhos e boca passam a laranja (`#ffb35c`), a mesma cor da borda do cartão.
+- 16 expressões; as do dia-a-dia são calmo, a ouvir, a pensar, a falar, alerta, contente (depois de «Já fiz») e confuso («Não percebi»).
+- Letra **Atkinson Hyperlegible**, feita para baixa visão, guardada no próprio RIC (sem Internet).
+- O **pano do corpo usa o ciano** dos olhos, para a cara e o corpo serem a mesma personagem.

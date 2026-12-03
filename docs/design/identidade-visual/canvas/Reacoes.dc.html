@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>Reacções do RIC</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width:1280px;box-sizing:border-box;padding:44px 48px 48px;background:#0b1018;color:#f0f4f8;font-family:'Atkinson Hyperlegible',system-ui,sans-serif;display:flex;flex-direction:column;gap:28px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 style="margin:0;font-size:34px">Reacções do RIC</h1>
+<p style="margin:0;font-size:19px;color:rgba(240,244,248,0.75)">Versão escolhida: com boca. Cada reacção diz quando aparece no RIC.</p>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px">
+<sc-for list="{{items}}" as="it" hint-placeholder-count="16">
+<div style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 12px 20px;border:1px solid rgba(255,255,255,0.18);border-radius:4px;text-align:center">
+<dc-import name="Face" variant="B" expression="{{it.id}}" size="230" hint-size="230px,138px"></dc-import>
+<p style="margin:0;font-size:21px;font-weight:700">{{it.nome}}</p>
+<p style="margin:0;font-size:16px;line-height:1.35;color:rgba(240,244,248,0.75)">{{it.quando}}</p>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1360}}'>
+class Component extends DCLogic {
+renderVals() {
+return { items: [
+{ id: 'calm', nome: 'Calmo', quando: 'Repouso, à espera' },
+{ id: 'hello', nome: 'Olá', quando: 'Quando alguém chega ou diz bom dia' },
+{ id: 'curious', nome: 'A ouvir', quando: 'Depois de «ei RIC» ou do botão Falar' },
+{ id: 'think', nome: 'A pensar', quando: 'À espera da resposta do modelo' },
+{ id: 'talk', nome: 'A falar', quando: 'Enquanto responde em voz' },
+{ id: 'focus', nome: 'Focado', quando: 'A criar ou ler um lembrete' },
+{ id: 'happy', nome: 'Contente', quando: 'Depois de «Já fiz»' },
+{ id: 'laugh', nome: 'A rir', quando: 'Numa piada ou história engraçada' },
+{ id: 'wink', nome: 'A piscar o olho', quando: 'Despedida ou resposta brincalhona' },
+{ id: 'tender', nome: 'Ternura', quando: 'Quando a pessoa agradece ou partilha um gosto' },
+{ id: 'music', nome: 'A ouvir música', quando: 'Música a tocar da biblioteca' },
+{ id: 'surprised', nome: 'Surpreso', quando: 'Pergunta ou notícia inesperada' },
+{ id: 'confused', nome: 'Confuso', quando: '«Não percebi, podes repetir?»' },
+{ id: 'sad', nome: 'Triste', quando: 'Algo correu mal, sem dramatizar' },
+{ id: 'sleepy', nome: 'Com sono', quando: 'Muito tempo sem ninguém falar' },
+{ id: 'alert', nome: 'Alerta', quando: 'Lembrete a disparar' }
+] };
+}
+}
+</script>
+</body>
+</html>

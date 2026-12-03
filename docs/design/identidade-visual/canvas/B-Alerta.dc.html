@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<title>B · Alerta de lembrete</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1280px;height:800px;box-sizing:border-box;padding:40px 48px;background:#0b1018;color:#f0f4f8;font-family:'Atkinson Hyperlegible',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px">
+<dc-import name="Face" variant="B" expression="alert" size="340" hint-size="340px,204px"></dc-import>
+<section role="dialog" aria-modal="true" aria-labelledby="b-alert-title" style="width:760px;box-sizing:border-box;padding:32px 40px;border:2px solid #ffb35c;border-radius:4px;background:#121a26;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center">
+<p style="margin:0;font-size:20px;font-weight:700;color:#ffb35c;letter-spacing:0.04em">Lembrete agora</p>
+<h1 id="b-alert-title" style="margin:0;font-size:48px;line-height:1.15">Tomar a medicação da manhã</h1>
+<p style="margin:0;font-size:26px;color:rgba(240,244,248,0.8)">Marcado para as 09:00</p>
+<div style="display:flex;gap:20px;margin-top:10px">
+<button type="button" style="height:96px;min-width:280px;padding:0 36px;background:#6ee9ff;color:#06202a;border:0;border-radius:4px;font-size:32px;font-weight:700">Já fiz</button>
+<button type="button" style="height:96px;min-width:280px;padding:0 32px;background:transparent;color:#f0f4f8;border:1.5px solid rgba(255,255,255,0.7);border-radius:4px;font-size:28px">Adiar 10 min</button>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":800}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

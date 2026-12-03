@@ -14,6 +14,7 @@
   const form = document.getElementById("form-create")
   const formMsg = document.getElementById("form-msg")
   const btnTalk = document.getElementById("btn-talk")
+  const btnTalkLabel = document.getElementById("btn-talk-label")
   const btnPreview = document.getElementById("btn-preview")
   const heardEl = document.getElementById("heard")
   const spokenHintEl = document.getElementById("spoken-hint")
@@ -195,52 +196,129 @@
 
   const expressionLabels = {
     calm: "Calmo",
-    curious: "Curioso",
+    hello: "Olá",
+    curious: "A ouvir",
     think: "A pensar",
     talk: "A falar",
-    alert: "Alerta",
     focus: "Focado",
     happy: "Contente",
-    sad: "Triste",
+    laugh: "A rir",
+    wink: "A piscar o olho",
+    tender: "Ternura",
+    music: "A ouvir música",
     surprised: "Surpreso",
-    sleepy: "Sonolento",
     confused: "Confuso",
-    wink: "Pisca",
-    blink: "Piscar",
+    sad: "Triste",
+    sleepy: "Com sono",
+    alert: "Alerta",
+  }
+
+  // Cara (viewBox 0 0 200 120) — tabelas E e M de docs/design/identidade-visual/canvas/Face.dc.html.
+  // o = oval com íris, pupila e brilho; up = arco de alegria; down = fechado relaxado; half = meio fechado; sad = pálpebra descaída.
+  const o = (cx, cy, rx, ry, dx = 0, dy = 0, s = 1) => ({ t: "o", cx, cy, rx, ry, dx, dy, s })
+  const sh = (t, cx, cy, rx, ry, side) => ({ t, cx, cy, rx, ry, side })
+  const MOUTHS = {
+    smile: ["M84 94 Q100 104 116 94", false],
+    big: ["M82 90 Q100 91 118 90 Q114 110 100 110 Q86 110 82 90 Z", true],
+    laugh: ["M79 88 Q100 89 121 88 Q117 115 100 115 Q83 115 79 88 Z", true],
+    talk: ["M86 90 Q100 91 114 90 Q111 108 100 108 Q89 108 86 90 Z", true],
+    o: ["M94 99 a6 7 0 1 0 12 0 a6 7 0 1 0 -12 0", false],
+    bigo: ["M92 100 a8 9 0 1 0 16 0 a8 9 0 1 0 -16 0", false],
+    smallo: ["M96 99 a4 4.5 0 1 0 8 0 a4 4.5 0 1 0 -8 0", false],
+    flat: ["M90 97 L110 97", false],
+    side: ["M90 98 L114 94", false],
+    frown: ["M86 102 Q100 92 114 102", false],
+    wavy: ["M84 98 Q90 93 96 98 Q102 103 108 98 Q113 94 116 97", false],
+  }
+  const FACES = {
+    calm: { l: o(62, 54, 19, 26, 0, 1), r: o(138, 54, 19, 26, 0, 1), m: "smile" },
+    hello: { l: o(62, 52, 20, 28, 0, 0, 1.05), r: o(138, 52, 20, 28, 0, 0, 1.05), m: "big" },
+    curious: { l: o(62, 52, 21, 29, 0, 0, 1.15), r: o(138, 50, 21, 30, 0, 0, 1.15), m: "o" },
+    think: { l: o(64, 50, 18, 22, 5, -6, 0.9), r: o(140, 50, 18, 22, 5, -6, 0.9), m: "side" },
+    talk: { l: o(62, 56, 19, 22, 0, 1), r: o(138, 56, 19, 22, 0, 1), m: "talk" },
+    focus: { l: o(62, 56, 19, 14, 0, 0, 0.9), r: o(138, 56, 19, 14, 0, 0, 0.9), m: "flat" },
+    happy: { l: sh("up", 62, 56, 19, 22), r: sh("up", 138, 56, 19, 22), m: "big" },
+    laugh: { l: sh("up", 62, 52, 20, 24), r: sh("up", 138, 52, 20, 24), m: "laugh" },
+    wink: { l: o(62, 54, 19, 26, 0, 1), r: sh("up", 138, 56, 19, 22), m: "smile" },
+    tender: { l: sh("up", 62, 56, 17, 18), r: sh("up", 138, 56, 17, 18), m: "smile" },
+    music: { l: sh("down", 62, 54, 19, 22), r: sh("down", 138, 54, 19, 22), m: "smallo" },
+    surprised: { l: o(62, 50, 23, 30, 0, 0, 0.55), r: o(138, 50, 23, 30, 0, 0, 0.55), m: "bigo" },
+    confused: { l: o(62, 54, 19, 26, 0, 1), r: o(138, 50, 15, 20, -3, -2, 0.9), m: "wavy" },
+    sad: { l: sh("sad", 62, 56, 19, 24, "l"), r: sh("sad", 138, 56, 19, 24, "r"), m: "frown" },
+    sleepy: { l: sh("half", 62, 54, 19, 24), r: sh("half", 138, 54, 19, 24), m: "smallo" },
+    alert: { l: o(62, 52, 22, 31, 0, 0, 0.7), r: o(138, 52, 22, 31, 0, 0, 0.7), m: "o" },
+  }
+
+  const linePath = ({ t, cx, cy, rx, ry, side }) => {
+    if (t === "up") return `M${cx - rx} ${cy + ry * 0.25} Q${cx} ${cy - ry * 0.95} ${cx + rx} ${cy + ry * 0.25}`
+    if (t === "down") return `M${cx - rx} ${cy} Q${cx} ${cy + ry * 0.6} ${cx + rx} ${cy}`
+    if (t === "half") {
+      return `M${cx - rx} ${cy + 2} Q${cx - rx} ${cy + ry * 0.95} ${cx} ${cy + ry * 0.95} Q${cx + rx} ${cy + ry * 0.95} ${cx + rx} ${cy + 2} Z`
+    }
+    const out = side === "l" ? cx - rx : cx + rx
+    const inn = side === "l" ? cx + rx : cx - rx
+    return `M${out} ${cy - ry * 0.05} L${inn} ${cy - ry * 0.6} Q${inn} ${cy + ry * 0.95} ${cx} ${cy + ry * 0.95} Q${out} ${cy + ry * 0.95} ${out} ${cy - ry * 0.05} Z`
+  }
+
+  // Geometria por CSS (cx/cy/rx/ry/d) para o browser fazer a transição entre expressões.
+  const setEllipse = (el, cx, cy, rx, ry) => {
+    el.style.cx = `${cx}px`
+    el.style.cy = `${cy}px`
+    el.style.rx = `${rx}px`
+    el.style.ry = `${ry}px`
+  }
+  const setPath = (el, d) => {
+    el.style.d = `path("${d}")`
+  }
+
+  const drawEye = (eyeEl, a) => {
+    const [glow, outer, iris, pupil, shine] = eyeEl.querySelectorAll(".eye-oval ellipse")
+    const isOval = a.t === "o"
+    eyeEl.classList.toggle("is-oval", isOval)
+    if (!isOval) {
+      // A oval encolhe para a linha enquanto o arco aparece.
+      for (const el of [glow, outer, iris, pupil, shine]) setEllipse(el, a.cx, a.cy, a.rx * 0.6, 2)
+      const line = eyeEl.querySelector(".eye-line")
+      line.classList.toggle("is-stroke", a.t === "up" || a.t === "down")
+      for (const p of line.querySelectorAll("path")) setPath(p, linePath(a))
+      return
+    }
+    setEllipse(glow, a.cx, a.cy, a.rx, a.ry)
+    setEllipse(outer, a.cx, a.cy, a.rx, a.ry)
+    setEllipse(iris, a.cx, a.cy, a.rx * 0.74, a.ry * 0.78)
+    setEllipse(pupil, a.cx + a.dx, a.cy + a.dy, a.rx * 0.2 * a.s, a.ry * 0.56 * a.s)
+    const hr = a.rx * 0.18
+    setEllipse(shine, a.cx - a.rx * 0.4, a.cy - a.ry * 0.45, hr, hr)
+  }
+
+  const eyeEls = [faceEl.querySelector(".eye-l"), faceEl.querySelector(".eye-r")]
+  const mouthEls = Array.from(faceEl.querySelectorAll(".mouth"))
+  let mouthOn = 0
+  const drawMouth = ([d, filled]) => {
+    // Mesmos comandos SVG → a forma transforma-se; comandos diferentes → troca com fade.
+    const cmds = d.replace(/[^A-Za-z]/g, "")
+    if (mouthEls[mouthOn].dataset.cmds !== cmds) {
+      mouthEls[mouthOn].classList.remove("on")
+      mouthOn = 1 - mouthOn
+    }
+    const m = mouthEls[mouthOn]
+    m.dataset.cmds = cmds
+    m.classList.toggle("filled", filled)
+    m.classList.add("on")
+    for (const p of m.querySelectorAll("path")) setPath(p, d)
+  }
+
+  const drawFace = (expression) => {
+    const f = FACES[expression]
+    drawEye(eyeEls[0], f.l)
+    drawEye(eyeEls[1], f.r)
+    drawMouth(MOUTHS[f.m])
   }
 
   const exprButtons = Array.from(document.querySelectorAll(".btn-expr"))
-  const eyeStyleButtons = Array.from(document.querySelectorAll(".btn-eye-style"))
-  const EYE_STYLE_KEY = "ric-eye-style"
-
-  const applyEyeStyle = (style) => {
-    const safe = style === "pupil" ? "pupil" : "ring"
-    faceEl.dataset.eyeStyle = safe
-    try {
-      localStorage.setItem(EYE_STYLE_KEY, safe)
-    } catch (_) {
-      /* ignore quota / private mode */
-    }
-    for (const btn of eyeStyleButtons) {
-      const active = btn.dataset.eyeStyle === safe
-      btn.classList.toggle("is-active", active)
-      btn.setAttribute("aria-pressed", active ? "true" : "false")
-    }
-  }
-
-  const readEyeStyle = () => {
-    try {
-      const saved = localStorage.getItem(EYE_STYLE_KEY)
-      if (saved === "pupil" || saved === "ring") return saved
-    } catch (_) {
-      /* ignore */
-    }
-    return faceEl.dataset.eyeStyle || "ring"
-  }
 
   let currentState = "idle"
   let labPreview = null
-  let blinkTimer = null
   let lifeBlinkTimer = null
   let lifeGazeTimer = null
   let lifeIdleTimer = null
@@ -305,7 +383,7 @@
       if (then) then()
       return
     }
-    // Fecha o path (círculo → linha) e reabre
+    // Fecha os olhos na vertical (CSS) e reabre
     faceEl.classList.add("is-blinking")
     setTimeout(() => {
       faceEl.classList.remove("is-blinking")
@@ -321,7 +399,9 @@
       lifeBlinkTimer = null
       if (reduceMotion) return
       const expr = currentExpression()
-      if (expr === "alert" || expr === "focus" || labPreview === "blink") {
+      // Só pisca com os dois olhos ovais (arcos e olhos fechados não piscam).
+      const f = FACES[expr]
+      if (expr === "alert" || expr === "focus" || f.l.t !== "o" || f.r.t !== "o") {
         scheduleLifeBlink()
         return
       }
@@ -346,7 +426,7 @@
     lifeGazeTimer = setTimeout(() => {
       lifeGazeTimer = null
       const expr = currentExpression()
-      if (expr === "alert" || expr === "talk" || labPreview === "blink") {
+      if (expr === "alert" || expr === "talk") {
         setGaze(0, 0)
         scheduleLifeGaze()
         return
@@ -373,8 +453,9 @@
   }
 
   const setExpressionPose = (expression, { markLab = true, restartLife = false } = {}) => {
-    const safe = expressionLabels[expression] ? expression : "calm"
+    const safe = FACES[expression] ? expression : "calm"
     faceEl.dataset.expression = safe
+    drawFace(safe)
     if (markLab) markExprButtons(safe)
     if (safe === "alert" || safe === "talk") setGaze(0, 0)
     if (restartLife) restartFaceLife()
@@ -434,49 +515,46 @@
     setExpressionPose(expression, { markLab: true, restartLife: true })
   }
 
+  // Reacção curta a um evento («Já fiz» → happy, «não percebi» → confused):
+  // aparece no próximo idle (o servidor manda idle várias vezes) e dura REACTION_MS.
+  const REACTION_MS = 2000
+  let reaction = null
+
+  const react = (expression) => {
+    reaction = { expression, since: Date.now(), shownAt: 0 }
+    if (currentState === "idle" && !activeAlertId) setFace("idle")
+  }
+
+  const showReaction = () => {
+    const r = reaction
+    const now = Date.now()
+    if (!r.shownAt && now - r.since > 15000) reaction = null // nunca chegou ao idle
+    if (r.shownAt && now - r.shownAt > REACTION_MS) reaction = null
+    if (reaction !== r) return
+    if (!r.shownAt) {
+      r.shownAt = now
+      setTimeout(() => {
+        if (reaction !== r) return
+        reaction = null
+        if (currentState === "idle" && !labPreview) setExpressionPose("calm", { markLab: false })
+      }, REACTION_MS)
+    }
+    setExpressionPose(r.expression, { markLab: false })
+  }
+
   const setFace = (state) => {
     const safe = stateLabels[state] ? state : "idle"
     currentState = safe
     labPreview = null
-    if (blinkTimer) {
-      clearTimeout(blinkTimer)
-      blinkTimer = null
-    }
-    faceEl.className = `face theme-eve state-${safe}`
+    faceEl.className = `face state-${safe}`
     applyExpression(stateToExpression[safe] || "calm")
+    if (safe === "idle" && reaction) showReaction()
     faceEl.setAttribute("aria-label", `Estado: ${safe}`)
     stateLabelEl.textContent = stateLabels[safe] || safe
   }
 
-  const restoreAfterOneShot = (token) => {
-    if (labPreview !== token) return
-    labPreview = null
-    applyExpression(stateToExpression[currentState] || "calm")
-    stateLabelEl.textContent = stateLabels[currentState] || currentState
-    markExprButtons(stateToExpression[currentState] || "calm")
-  }
-
   const previewExpression = (expression) => {
-    const safe = expressionLabels[expression] ? expression : "calm"
-    if (safe === "blink") {
-      labPreview = "blink"
-      stateLabelEl.textContent = "Piscar"
-      markExprButtons("blink")
-      doBlink(() => restoreAfterOneShot("blink"))
-      return
-    }
-    if (safe === "wink") {
-      labPreview = "wink"
-      applyExpression("wink")
-      stateLabelEl.textContent = "Pisca"
-      markExprButtons("wink")
-      if (blinkTimer) clearTimeout(blinkTimer)
-      blinkTimer = setTimeout(() => {
-        blinkTimer = null
-        restoreAfterOneShot("wink")
-      }, 700)
-      return
-    }
+    const safe = FACES[expression] ? expression : "calm"
     // Em idle, «Calmo» liberta o laboratório e volta às expressões base
     labPreview = safe === "calm" && currentState === "idle" ? null : safe
     applyExpression(safe)
@@ -590,7 +668,7 @@
     activeAlertId = reminder.id
     alertTitle.textContent = reminder.titulo
     const alertTime = document.getElementById("alert-time")
-    if (alertTime) alertTime.textContent = reminder.hora || ""
+    if (alertTime) alertTime.textContent = reminder.hora ? `Marcado para as ${reminder.hora}` : ""
     const alertMsg = document.getElementById("alert-msg")
     if (alertMsg) alertMsg.textContent = ""
     alertPanel.classList.remove("hidden")
@@ -674,6 +752,7 @@
       }
       if (msg.type === "reminder_confirmed" || msg.type === "reminder_snoozed") {
         hideAlert()
+        if (msg.type === "reminder_confirmed") react("happy")
         refreshNext()
       }
       if (msg.type === "reminders_changed") {
@@ -681,6 +760,7 @@
       }
       if (msg.type === "transcript" && typeof msg.text === "string") {
         heardEl.textContent = msg.text ? msg.text : "Não percebi"
+        if (!msg.text && !activeAlertId) react("confused")
       }
       if (msg.type === "assistant_reply" && typeof msg.text === "string") {
         heardEl.textContent = msg.text || heardEl.textContent
@@ -833,7 +913,7 @@
 
   const resetTalkButton = () => {
     btnTalk.classList.remove("recording")
-    btnTalk.textContent = "Falar"
+    btnTalkLabel.textContent = "Falar"
     btnTalk.setAttribute("aria-label", "Falar")
   }
 
@@ -992,7 +1072,7 @@
         ? "A ouvir… podes responder"
         : "A ouvir… paro sozinho quando acabares (ou toca em Parar)"
     btnTalk.classList.add("recording")
-    btnTalk.textContent = "Parar"
+    btnTalkLabel.textContent = "Parar"
     btnTalk.setAttribute("aria-label", "Parar e enviar")
     try {
       // Microfone primeiro — não esperar pelo wake (corta menos o início da fala).
@@ -1058,14 +1138,13 @@
       const health = await api("/api/v1/health")
       const wake = health && health.voice && health.voice.wake
       if (wake && wake.mode === "openwakeword" && wake.phrase) {
-        spokenHintEl.textContent =
-          `(diz «${wake.phrase}» ou toca no ecrã)`
+        spokenHintEl.textContent = `Diz «${wake.phrase}» ou toca no ecrã`
         return
       }
     } catch {
       /* ignore */
     }
-    spokenHintEl.textContent = "(diz a palavra de ativação ou toca no ecrã)"
+    spokenHintEl.textContent = "Diz a palavra de ativação ou toca no ecrã"
   }
 
   btnTalk.addEventListener("click", handleTalkClick)
@@ -1148,12 +1227,6 @@
     })
   }
 
-  for (const btn of eyeStyleButtons) {
-    btn.addEventListener("click", () => {
-      applyEyeStyle(btn.dataset.eyeStyle || "ring")
-    })
-  }
-
   document.getElementById("btn-add").addEventListener("click", () => {
     const panel = document.getElementById("create-panel")
     panel.hidden = !panel.hidden
@@ -1214,7 +1287,6 @@
   if (spokenHintEl) spokenHintEl.hidden = false
   updateWakeHint().catch(() => {})
 
-  applyEyeStyle(readEyeStyle())
   tickClock()
   setInterval(tickClock, 1000)
   setFace("idle")

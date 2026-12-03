@@ -245,7 +245,7 @@ Pessoa  ↔  Ecrã tactile kiosk (rosto SVG estilo EVE + lab de expressões; tex
 | Cloud LLM | Não no núcleo |
 | Processo | Um processo Python; UI estática servida pelo mesmo processo |
 | UI Idle | Rosto + relógio + próximo lembrete; mais info sob procura |
-| Rosto no código | Cara **EVE** no ecrã inteiro. Em repouso: RIC, horas e **próximo lembrete**. Botões ao toque, ou quando um lembrete dispara |
+| Rosto no código (2026-12-03) | Cara **com boca**, olhos ciano ovais (anel, íris, pupila, brilho) com **píxeis tipo LED só nos olhos e na boca**; laranja no alerta; 16 expressões (Lab PAP). Letra Atkinson Hyperlegible local. Em repouso: RIC, horas e **próximo lembrete**. Botões ao toque, ou quando um lembrete dispara. Spec: [`docs/design/identidade-visual/IDENTIDADE.md`](docs/design/identidade-visual/IDENTIDADE.md) |
 | Corpo físico (2026-11-12) | Gato de cabeça grande e tronco pequeno, parado, sem copiar uma personagem. Detalhe em `docs/estudos/VISUAL-E-CORPO.md` |
 | Memória | SQLite: lembretes (schema A) + gostos + 80 msgs + 1 resumo + confirmações |
 | Voz | Botão Falar + wake contínuo (openWakeWord; `ric.onnx` «ei RIC», a retreinar com `ay rick`; fallback `hey_jarvis`) + endpointing ~0,9 s; Whisper + Piper tugão medium **1.5.0**. Chatterbox descartado |
