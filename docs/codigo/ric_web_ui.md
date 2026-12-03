@@ -18,7 +18,9 @@ Especificação: [`docs/design/identidade-visual/IDENTIDADE.md`](../design/ident
 - **Boca** com o mesmo padrão (traço 4,8); preenchida em `talk`, `hello`, `happy`, `laugh`. Bochechas só em `tender`.
 - **Cor:** ciano; no `alert` olhos e boca passam a laranja (variáveis `--f-o/--f-i/--f-p` no `.face`).
 - **Transições:** a geometria vai em CSS (`cx`, `cy`, `rx`, `ry`, `d`), por isso o browser anima entre expressões. Oval ↔ arco faz fade; bocas com comandos SVG diferentes trocam entre duas camadas com fade.
-- **Vida:** pisca sozinho de 3–8 s (só com os dois olhos ovais), olhar (gaze) a mexer, expressões de repouso (idle ambient), brilho a respirar, boca a mexer enquanto fala. Tudo parado com `prefers-reduced-motion`.
+- **Vida:** pisca sozinho de 3–8 s (só com os dois olhos ovais), olhar (gaze) a cada 2,5–6,5 s com parallax (íris/pupila/brilho mexem mais do que o olho), expressões de repouso (idle ambient), brilho a respirar. Tudo parado com `prefers-reduced-motion`.
+- **Cada expressão tem movimento próprio** (`@keyframes m-*` em `style.css`): calmo flutua, contente salta, a rir salta e abana, a ouvir música dança, ternura balança (bochechas a pulsar), confuso inclina de um lado para o outro (boca torce), com sono cabeceia, triste descai, alerta pulsa, a falar sobe e desce com a boca. Anima-se o `<svg>` inteiro (uma camada na GPU), para não voltar a desenhar o brilho desfocado em cada imagem.
+- **Troca de expressão:** salto elástico curto (`.is-popping`) e formas com mola ligeira (passam um pouco e assentam).
 - O toggle anel/pupila saiu: a decisão está tomada (os dois).
 
 ### Estados → expressões

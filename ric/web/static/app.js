@@ -422,7 +422,7 @@
 
   const scheduleLifeGaze = () => {
     if (reduceMotion) return
-    const wait = 3500 + Math.random() * 5000
+    const wait = 2500 + Math.random() * 4000
     lifeGazeTimer = setTimeout(() => {
       lifeGazeTimer = null
       const expr = currentExpression()
@@ -452,8 +452,16 @@
     }, wait)
   }
 
+  // Pequeno salto elástico a cada troca de expressão (reinicia a animação CSS).
+  const popFace = () => {
+    faceEl.classList.remove("is-popping")
+    void faceEl.offsetWidth
+    faceEl.classList.add("is-popping")
+  }
+
   const setExpressionPose = (expression, { markLab = true, restartLife = false } = {}) => {
     const safe = FACES[expression] ? expression : "calm"
+    if (faceEl.dataset.expression !== safe) popFace()
     faceEl.dataset.expression = safe
     drawFace(safe)
     if (markLab) markExprButtons(safe)
