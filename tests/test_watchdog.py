@@ -60,3 +60,16 @@ def test_responder_enquanto_a_voz_e_gerada_cala_o_aviso(app: RicApp) -> None:
     app._watchdog_tick()
     assert _alertas(app) == []
     assert app.events.state == "idle"
+
+
+def test_sem_resposta_o_ric_volta_a_ouvir(app: RicApp) -> None:
+    r = app.reminders.create(titulo="Beber água", hora="09:00", diario=False)
+    for _ in range(4):
+        _vencer(app, r.id)
+        app._watchdog_tick()
+    assert len(_alertas(app)) == 3
+    expirados = [e for e in app.eventos if e["type"] == "reminder_expired"]
+    assert [e["reminder"]["titulo"] for e in expirados] == ["Beber água"]
+    assert app.events.state == "idle"
+    app.session.on_wake()
+    assert app.events.state == "listening"

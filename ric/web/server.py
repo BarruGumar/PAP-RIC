@@ -174,7 +174,13 @@ class RicApp:
         if self.reminders.mark_fired(item.id) is None:
             return
         updated = self.reminders.register_alert(item.id)
-        if updated is None or updated.estado != "disparado":
+        if updated is None:
+            return
+        if updated.estado != "disparado":
+            # Ninguém respondeu: sair de "alert", senão o «ei RIC» fica ignorado.
+            if self.events.state == "alert":
+                self.events.set_state("idle")
+            self.events.publish({"type": "reminder_expired", "reminder": updated.to_dict()})
             return
 
         frase = format_alert_phrase(updated.titulo)

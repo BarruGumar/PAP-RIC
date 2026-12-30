@@ -763,6 +763,11 @@
         if (msg.type === "reminder_confirmed") react("happy")
         refreshNext()
       }
+      if (msg.type === "reminder_expired" && msg.reminder) {
+        hideAlert()
+        heardEl.textContent = `Ficou por responder: ${msg.reminder.titulo}, das ${msg.reminder.hora}.`
+        refreshNext()
+      }
       if (msg.type === "reminders_changed") {
         refreshNext()
       }
