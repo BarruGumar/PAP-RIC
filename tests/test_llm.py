@@ -4,11 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from ric.config import Settings
 from ric.db.connection import Database
 from ric.db.gostos import GostosStore
+from ric.llm.client import OllamaError
 from ric.llm.prompt import needs_reminder_tools, needs_tools, select_tools
-from ric.llm.service import LlmService
+from ric.llm.service import FALLBACK_REPLY, LlmService
 from ric.reminders.service import ReminderService
 
 
@@ -894,3 +897,20 @@ def test_select_tools_word_boundaries() -> None:
     assert select_tools("Tenho consulta às 10") is not None
     assert select_tools("Quais são os meus comprimidos?") is not None
     assert select_tools("A minha comida preferida") is not None
+
+
+def test_ollama_que_arranca_depois_ou_volta(monkeypatch: pytest.MonkeyPatch) -> None:
+    vivo = [False]
+
+    def chat(**_kw):
+        if not vivo[0]:
+            raise OllamaError("em baixo")
+        return {"message": {"content": "Olá!"}}
+
+    monkeypatch.setattr("ric.llm.service.ollama_alive", lambda *a, **k: vivo[0])
+    monkeypatch.setattr("ric.llm.service.ollama_chat", chat)
+    llm = LlmService(reminders=None)
+    respostas = []
+    for vivo[0] in (False, True, False, False, True):
+        respostas.append(llm.chat("olá"))
+    assert respostas == [FALLBACK_REPLY, "Olá!", FALLBACK_REPLY, FALLBACK_REPLY, "Olá!"]

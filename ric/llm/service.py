@@ -155,11 +155,12 @@ class LlmService:
         self._last_turn: datetime | None = None
         self._turn_text = ""
         self._a_perguntar = False
+        # None = ainda não respondeu: testar outra vez no próximo pedido.
         self._probed_ok: bool | None = None
         if chat_fn is not None:
             self._probed_ok = True
         elif auto_probe:
-            self._probed_ok = ollama_alive(base_url)
+            self._probed_ok = ollama_alive(base_url) or None
         else:
             self._probed_ok = False
 
@@ -168,7 +169,7 @@ class LlmService:
         if self._chat_fn is not None:
             return True
         if self._probed_ok is None:
-            self._probed_ok = ollama_alive(self.base_url, timeout=1.0)
+            self._probed_ok = ollama_alive(self.base_url, timeout=1.0) or None
         return self._probed_ok is True
 
     def status(self) -> dict[str, Any]:
@@ -290,7 +291,7 @@ class LlmService:
                 break
         except LlmUnavailableError as exc:
             _log(f"LLM unavailable: {exc}")
-            self._probed_ok = False
+            self._probed_ok = None
             return FALLBACK_REPLY
         except OllamaError as exc:
             # Timeout / rede: re-probe na próxima vez (não silenciar para sempre)

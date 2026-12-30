@@ -10,6 +10,8 @@ Cliente **Ollama** local (`qwen2.5:3b` por defeito) + tools P1 mínimas.
 | `prompt.py` | System prompt PT-PT + tools + fallback |
 | `service.py` | `LlmService.chat()` com tool loop |
 
+**Ollama em baixo:** enquanto não responder, cada pedido volta a testá-lo (1 s no máximo) e o RIC diz a frase de fallback. Quando o Ollama arrancar, mesmo depois do RIC, a conversa regressa sozinha.
+
 ## Tools (esta fatia)
 
 - `listar_lembretes` — só **activos** (`pendente` / `adiado` / `disparado`), com `proximo_em`
