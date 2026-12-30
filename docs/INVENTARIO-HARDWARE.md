@@ -1,25 +1,26 @@
 # Inventário de hardware — RIC (PAP)
 
-**Atualizado:** 2026-11-25  
+**Atualizado:** 2026-12-30  
 **Princípio:** reaproveitar primeiro; só comprar se o reaproveitado não cumprir o requisito.  
 **Debate completo + plano de arquitectura Via B:** [`estudos/COMPARACAO-NUC-VS-PI-ARQUITETURA.md`](estudos/COMPARACAO-NUC-VS-PI-ARQUITETURA.md).
 
-## Decisão (em aberto — pré-projeto)
+## Decisão (D8, 2026-12-11)
 
-Ainda se avaliam **dois caminhos** para o cérebro. A escolha final fica documentada aqui e no orçamento quando fechar.
+O cérebro é um **NUC reaproveitado**. O DN2820FYK é a máquina-alvo **se for suficiente**; se não for, passa-se para o NUC5i3RYH. Falta medir as duas (janeiro de 2027).
 
 | Via | Cérebro | Estado |
 |---|---|---|
-| **A — NUC** | Intel **NUC5i3RYH** (i3-5010U) → 16 GB DDR3L | Candidato; já possui; prototipagem actual |
-| **B — Raspberry Pi** | **Pi 5 (8 GB) + AI HAT+ 2** (Hailo-10H) | Candidato; recomendação dos professores; estudo em [`estudos/RASPBERRY-PI-AI-HAT.md`](estudos/RASPBERRY-PI-AI-HAT.md) |
+| **A — máquina-alvo** | Intel **NUC DN2820FYK** (Celeron N2820, 2 núcleos, sem AVX, máx. 8 GB) | Já possui; por instalar e medir |
+| **A — reserva** | Intel **NUC5i3RYH** (i3-5010U) → 16 GB DDR3L | Já possui; entra se o DN2820FYK falhar os critérios |
+| **B — Raspberry Pi** | **Pi 5 (8 GB) + AI HAT+ 2** (Hailo-10H) | Alternativa estudada, não escolhida; recomendação dos professores; estudo em [`estudos/RASPBERRY-PI-AI-HAT.md`](estudos/RASPBERRY-PI-AI-HAT.md) |
 
-**Reserva (não é cérebro da demo):** NUC **DN2820FYK** (Celeron N2820) — insuficiente para LLM + STT juntos.  
+**Risco conhecido:** sem AVX, a LLM e o reconhecimento de voz podem ser lentos demais no DN2820FYK. Os lembretes não dependem deles.  
 **UI (ambas as vias):** ecrã **tactile** (HDMI/DP ou HDMI + USB toque) no mesmo equipamento, `http://127.0.0.1:8787`. Sem tablet à parte.  
 **Áudio:** microfone + colunas (emprestar ou comprar).  
 **Corpo mínimo:** estrutura parada tipo gato (cabeça = ecrã). Ver [`estudos/VISUAL-E-CORPO.md`](estudos/VISUAL-E-CORPO.md).  
 **Orçamento:** [`ORCAMENTO.md`](ORCAMENTO.md) (cenários A e B).
 
-Critérios para fechar: latência da LLM na demo, tools de lembrete, custo, reaproveitamento, esforço de integração (Ollama vs hailo-ollama / SO).
+Passa-se para o NUC5i3RYH se, no DN2820FYK: resposta a uma frase simples > ~5 s; tools certas < ~80 %; RAM > ~6,5 GB; ou WER > 25 %. Detalhe em [`relatorio/decisoes.md`](relatorio/decisoes.md) (D8).
 
 ---
 
@@ -27,9 +28,9 @@ Critérios para fechar: latência da LLM na demo, tools de lembrete, custo, reap
 
 | # | Componente | Origem | Estado | Função no RIC | Compra? | Notas |
 |---|---|---|---|---|---|---|
-| 1 | **Intel NUC5i3RYH** (i3-5010U) | Já possui | **Via A** — a avaliar | Cérebro: SO, SQLite, voz, Ollama, UI | Não (máquina) / Sim (RAM) | Já corre `qwen2.5:3b` + tools no protótipo |
-| 2 | Intel NUC DN2820FYK (Celeron) | Já possui | Reserva | Não é cérebro | Não | CPU/RAM insuficientes |
-| 3 | RAM 2×8 GB DDR3L-1600 1,35 V | A adquirir se Via A | Planeado | 16 GB no NUC5i3RYH | Sim (Via A) | Sem 16 GB, 3B + Whisper apertam |
+| 1 | **Intel NUC5i3RYH** (i3-5010U) | Já possui | **Reserva** | Cérebro, se o DN2820FYK não chegar | Não (máquina) / Sim (RAM) | Ainda não testado: o protótipo corre no PC |
+| 2 | **Intel NUC DN2820FYK** (Celeron) | Já possui | **Máquina-alvo** | Cérebro: SO, SQLite, voz, LLM, UI | Não | Sem AVX, máx. 8 GB; falta medir |
+| 3 | RAM 2×8 GB DDR3L-1600 1,35 V | A adquirir só se passar ao NUC5i3RYH | Condicional | 16 GB no NUC5i3RYH | Só nesse caso | Sem 16 GB, 3B + Whisper apertam |
 | 4 | SSD (M.2 ou 2,5") | Verificar no NUC | A confirmar | Sistema + modelos | Só se faltar | Via A |
 | 5 | **Raspberry Pi 5 8 GB** | A adquirir se Via B | **Via B** — a avaliar | Cérebro anfitrião | Sim (Via B) | ~198 € (Mauser, nov 2026) |
 | 6 | **AI HAT+ 2** (Hailo-10H) | A adquirir se Via B | **Via B** — a avaliar | Acelerador LLM/VLM | Sim (Via B) | ~244 €; modelos HEF ~1–1,5B típicos |
@@ -63,10 +64,11 @@ Critérios para fechar: latência da LLM na demo, tools de lembrete, custo, reap
 | Função RIC | NUC5i3RYH (i3) | DN2820FYK (Celeron) |
 |---|---|---|
 | Lembretes offline | Sim | Sim |
-| LLM `qwen2.5:3b` + voz | Sim (devagar) | Quase inviável |
+| LLM `qwen2.5:3b` + voz | Estimado: devagar | Estimado: muito lento; pode precisar de modelo menor ou regras |
 | Demo júri = lembretes | Sim | Sim |
 
 ### Limitações honestas
 
+- **DN2820FYK (2014):** sem AVX, o Ollama pode ser muito lento ou nem arrancar (alternativa: compilar `llama.cpp`).  
 - **NUC i3 (2015):** LLM em CPU pode ser lento; STT continua frágil; lembretes não dependem da LLM.  
 - **Pi + HAT+ 2:** custo alto; modelo tipicamente mais pequeno; mudança de stack; AI HAT+ “clássico” (26 TOPS) **não** substitui o LLM.

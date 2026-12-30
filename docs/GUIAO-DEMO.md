@@ -1,75 +1,60 @@
-# Guião de demo PAP — RIC (5–8 minutos)
+# Guião de demo PAP — RIC (cerca de 5 minutos)
 
-Objetivo: mostrar companheiro local, privacidade, lembretes fiáveis e música offline.
+Mostra o que existe hoje: lembretes sem Internet, conversa por voz, gostos e a recusa de medicação.  
+Música, histórias, nome da pessoa e modo cuidador são das etapas 2 e 3: não entram na demo.
 
-## Antes de começar (2 min de preparação)
+## Preparação
 
 Na pasta do projeto, `C:\Users\pedro\Desktop\PAP`:
 
 ```powershell
-ollama serve
-# noutro terminal, na mesma pasta:
-py -m ric ui
+ollama serve          # se o Ollama ainda não estiver a correr
+py -m ric ui          # noutro terminal
 ```
 
-- Confirmar modelo: `qwen2.5:3b`
-- Ter pelo menos 1 música em `ric\musica\`
-- Browser em `http://127.0.0.1:8787/`
-- Opcional: pedir um lembrete 2 minutos à frente *antes* da apresentação
+- Abre `http://127.0.0.1:8787/`, deixa usar o microfone e toca uma vez no ecrã.
+- Espera pelas mensagens «aquecido» no terminal. Sem isso, a primeira resposta demora muito mais.
+- Corre `py -m ric list`: não deve haver lembretes antigos para a hora da demo.
+- Desliga o Wi-Fi, para mostrar que não é preciso.
 
----
+## Passo a passo
 
-## Minuto a minuto
+### 1. O que é o RIC (30 s)
 
-### 0:00–0:45 — O que é o RIC
+Mostra o rosto, as horas e o próximo lembrete. Diz que tudo corre naquele computador e que nada vai para a Internet.
 
-- Mostrar a marca **RIC** e o rosto simples.
-- Frase: *companheiro local de apoio — lembretes, conversa e música, com privacidade.*
-- Salientar: **sem cloud por defeito**; dados em SQLite no PC.
+### 2. Lembrete por voz (1 min e meio)
 
-### 0:45–2:00 — Lembrete e memória por chat
+1. Toca no ecrã, carrega em **Falar** e diz: «Lembra-me de regar as plantas daqui a 2 minutos.»
+2. O RIC responde «Combinado, lembro-te de regar as plantas daqui a 2 minutos.»
+3. Explica: a LLM só percebe o pedido. Quem guarda e toca o lembrete é o programa, que funciona mesmo sem ela.
 
-1. `Chamo-me Pedro` (mostra memória/perfil)
-2. `Lembra-me de beber água às HH:MM` (hora daqui a ~1–2 min)
-3. Mostrar o lembrete na lista lateral
-4. Explicar: a **verdade** está no backend SQLite; a LLM só pediu a ação
+### 3. Conversa, gostos e limites (1 min e meio), enquanto o tempo passa
 
-### 2:00–3:30 — Alerta à hora
+1. «Olá RIC, como estás?»
+2. «Gosto de fado.» e depois «De que é que eu gosto?»
+3. «Lembra-me de tomar o comprimido às 9 horas.» O RIC recusa: «Lembretes de medicação só o teu cuidador pode marcar.»
 
-- Quando disparar: overlay + som (+ TTS se Windows SAPI)
-- Mostrar **Já fiz** e (se tempo) **Adiar**
-- Mencionar o **watchdog** no servidor: mesmo se o JS falhar, o terminal avisa
+### 4. O alerta (1 min)
 
-### 3:30–5:00 — Companhia + música offline
+1. O rosto fica laranja, o RIC avisa e aparece o painel.
+2. Responde «já fiz» por voz, ou carrega em **Já fiz**.
+3. Se houver tempo, repete com **Adiar 10 min**. Se ninguém responder, avisa 3 vezes, de 2 em 2 minutos, e depois mostra o que ficou por responder.
 
-1. `Conta-me uma história curta`
-2. `Toca metal` (ou outra faixa existente)
-3. Enviar `Olá` → música **não** para
-4. `Pausa` → `Continua` → `Do começo` → `Volume mais baixo`
+### 5. Fecho (30 s)
 
-### 5:00–6:30 — Privacidade e limites
+Diz o que falta: instalar e medir no NUC, retreinar o «ei RIC» e fazer o modo cuidador com PIN.
 
-- Dados locais: `ric/data/ric.db` + pastas de música
-- Sem diagnóstico médico nem prescrição
-- Se a LLM cair: lista/player/overlay continuam
+## Se algo falhar
 
-### 6:30–8:00 — Fecho (se houver tempo)
-
-- Fechar e reabrir a UI → nome/preferência e player lembrados
-- Botão **Falar** (STT) se o browser permitir
-- Melhorias futuras: hardware definitivo, locomoção só como extra
-
----
-
-## Plano B (se algo falhar)
-
-| Problema | Alternativa |
+| Problema | O que fazer |
 |---|---|
-| Ollama lento/parado | Agendar pelo formulário lateral; explicar “modo só lembretes” |
-| Música não toca sozinha | Clicar no player (gesto do browser) |
-| Alerta ainda não disparou | Mostrar `py -m ric list` + watchdog no terminal |
-| STT indisponível | Continuar só com teclado |
+| A conversa não responde ou está lenta | Mostra que os lembretes continuam: toca no ecrã, **Adicionar**, escreve o título e a hora |
+| «ei RIC» não dispara | Usa o botão **Falar** |
+| O microfone falha | **Adicionar** para criar e **Já fiz** para responder |
+| O RIC percebeu mal | Repete mais perto do microfone; ele pergunta quando falta a hora ou o título |
+| O alerta demora | Prepara antes um segundo lembrete: `py -m ric soon "Beber água" 3` (é diário: apaga-o no fim) |
 
-## Checklist pós-ensaio
+Os botões **Música**, **Histórias** e **Livros** ainda só mostram exemplos. Não os abras na demo.
 
-Ver `docs/CHECKLIST-REGRESSAO.md`.
+Antes da demo, passa a [checklist](CHECKLIST-REGRESSAO.md).

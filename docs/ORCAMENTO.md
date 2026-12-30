@@ -1,21 +1,21 @@
 # Orçamento — RIC (PAP)
 
 **Aluno:** Pedro Albuquerque  
-**Atualizado:** 2026-11-24  
+**Atualizado:** 2026-12-30  
 **Inventário:** [`INVENTARIO-HARDWARE.md`](INVENTARIO-HARDWARE.md)  
 **Estudo Pi/HAT:** [`estudos/RASPBERRY-PI-AI-HAT.md`](estudos/RASPBERRY-PI-AI-HAT.md)
 
 ## 1. Princípio
 
-Reaproveitar primeiro. O cérebro **ainda não está fechado**: avaliam-se a **Via A (NUC)** e a **Via B (Raspberry Pi + AI HAT+ 2)**. Software livre = 0 €. Ecrã tactile, microfone e colunas: emprestar se possível.  
+Reaproveitar primeiro. O cérebro é um NUC que já existe (**Via A**, decisão D8): o **DN2820FYK** se for suficiente, senão o **NUC5i3RYH**. A **Via B (Raspberry Pi + AI HAT+ 2)** foi estudada e não foi escolhida; fica aqui para comparação. Software livre = 0 €. Ecrã tactile, microfone e colunas: emprestar se possível.  
 Debate e arquitectura Via B: [`estudos/COMPARACAO-NUC-VS-PI-ARQUITETURA.md`](estudos/COMPARACAO-NUC-VS-PI-ARQUITETURA.md).
 
-## 2. Duas vias (em avaliação)
+## 2. As duas vias
 
-| Peça | Via A — NUC | Via B — Raspberry Pi |
+| Peça | Via A — NUC (escolhida) | Via B — Raspberry Pi (não escolhida) |
 |---|---|---|
-| Cérebro | NUC5i3RYH (já possui) → 16 GB RAM | Pi 5 8 GB + AI HAT+ 2 |
-| Reserva | DN2820FYK (não é demo) | — |
+| Cérebro | DN2820FYK (já possui), se for suficiente | Pi 5 8 GB + AI HAT+ 2 |
+| Reserva | NUC5i3RYH (já possui) → 16 GB RAM | — |
 | UI | Ecrã tactile no mesmo PC | Ecrã tactile no mesmo Pi |
 | Áudio | Mic + colunas | Mic + colunas |
 | SO | Linux Mint XFCE | Raspberry Pi OS (stack Hailo) |
@@ -28,9 +28,9 @@ Valores aproximados Portugal (nov 2026, Mauser onde indicado). Mesmo a 0 €, o 
 
 | Item | Possui / Adquirir | Custo aprox. (€) |
 |---|---|---|
-| Intel NUC5i3RYH | Já possui | 0 |
-| Intel NUC DN2820FYK (reserva) | Já possui | 0 |
-| RAM 2×8 GB DDR3L-1600 1,35 V | Adquirir | 35–50 |
+| Intel NUC DN2820FYK (máquina-alvo) | Já possui | 0 |
+| Intel NUC5i3RYH (reserva) | Já possui | 0 |
+| RAM 2×8 GB DDR3L-1600 1,35 V | Adquirir só se passar ao NUC5i3RYH | 35–50 |
 | SSD (se faltar) | Verificar | 0–40 |
 | Ecrã tactile | Emprestar ou comprar usado | 0–80 |
 | Microfone USB | Emprestar ou comprar | 0–20 |
@@ -38,7 +38,7 @@ Valores aproximados Portugal (nov 2026, Mauser onde indicado). Mesmo a 0 €, o 
 | Cabos (Mini-HDMI / Mini-DP + USB toque) | Confirmar | 0–15 |
 | Corpo mínimo (estrutura) | Reaproveitar | 0–30 |
 | Software | Livre | 0 |
-| **Total com empréstimos (ecrã/áudio)** | | **≈ 35–90** |
+| **Total com empréstimos (ecrã/áudio), já com a RAM do NUC5i3RYH** | | **≈ 35–90** |
 | **Teto Via A** | | **≈ 70–230** |
 
 ### 3.2 Via B — Pi 5 + AI HAT+ 2 (cenário compra)
@@ -54,12 +54,10 @@ Valores aproximados Portugal (nov 2026, Mauser onde indicado). Mesmo a 0 €, o 
 | **Subtotal cérebro** | | **≈ 490–550** |
 | **Teto Via B** | | **≈ 550–680** |
 
-### 3.3 O que pôr no formulário enquanto se decide
+### 3.3 O que conta para a PAP
 
-- Indicar que o hardware do cérebro está **em avaliação** (NUC reaproveitado **ou** Pi 5 + AI HAT+ 2).  
-- Previsão máxima a usar com prudência: **teto Via B ≈ 680 €** (se a escola/professores puxarem para Pi).  
-- Cenário preferido por reaproveitamento (se a Via A fechar): **teto ≈ 230 €**, tipicamente **35–90 €**.  
-- Quando a via fechar, apagar a outra da tabela C3 ou marcá-la «não escolhida».
+- Vale a **Via A**: teto ≈ 230 €, tipicamente 35–90 € com ecrã e áudio emprestados. Se o DN2820FYK chegar, poupa-se a RAM do NUC5i3RYH (35–50 €).  
+- A Via B fica como comparação de custo (≈ 550–680 €).
 
 ## 4. Fora do orçamento (ambas as vias)
 
@@ -70,4 +68,4 @@ Valores aproximados Portugal (nov 2026, Mauser onde indicado). Mesmo a 0 €, o 
 
 ## 5. Actualização
 
-Fechar Via A ou B após: teste de latência LLM + tools; confirmação de preço/stock; e se a escola empresta Pi/HAT. Actualizar este ficheiro e o inventário no mesmo dia.
+Falta medir o DN2820FYK (janeiro de 2027). Se não cumprir os critérios da D8, soma-se a RAM do NUC5i3RYH. Actualizar este ficheiro e o inventário no mesmo dia.

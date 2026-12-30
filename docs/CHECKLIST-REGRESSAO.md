@@ -1,85 +1,47 @@
-# Checklist de regressão — RIC (MVP)
+# Checklist antes de uma demo — RIC
 
-Testes manuais curtos antes de uma demo. Tempo estimado: 10–15 minutos.
-
-## Preparação
-
-Na pasta do projeto, `C:\Users\pedro\Desktop\PAP`:
+Testes à mão, cerca de 20 minutos. Os automáticos correm primeiro:
 
 ```powershell
-# Parar UI antiga (Ctrl+C) e reiniciar:
+py -m pytest tests/ -q
 py -m ric ui
 ```
 
-- Browser: `http://127.0.0.1:8787/`
-- Ollama opcional: `ollama serve` + modelo `qwen2.5:3b`
-- Sem Ollama: lembretes, lista, player e overlay devem continuar a funcionar
+Browser em `http://127.0.0.1:8787/`. Para ter um alerta depressa: `py -m ric soon "Teste" 1`.
 
----
+O `soon` e o botão **Adicionar** criam lembretes **diários**. No fim, apaga os de teste por voz («Apaga o lembrete teste»), senão voltam a tocar amanhã.
 
-## 1. Lembretes
+## 1. Lembretes (sem Ollama e com o Wi-Fi desligado)
 
 | # | Passo | Esperado |
 |---|---|---|
-| 1.1 | Chat: `Lembra-me de beber água às HH:MM` (1–2 min à frente) | Lembrete na lista lateral |
-| 1.1b | Chat relativo: `Me lembra de beber água daqui 1 minuto` | Diz «daqui a 1 minuto»; dispara exactamente 1 min depois (até +3 s do watchdog). Em horas («daqui a 2 horas») arredonda ao minuto seguinte |
-| 1.2 | Formulário/lista: confirmar com **Já fiz** noutro lembrete existente | Estado `confirmado`, some dos ativos |
-| 1.3 | À hora: overlay “É a hora” + som (browser e/ou terminal watchdog) | Aviso visível; frase ou fallback |
-| 1.4 | No overlay: **Já fiz** | Overlay fecha; lembrete confirmado |
-| 1.5 | Novo lembrete → à hora → **Adiar 10 min** | Overlay fecha; volta a disparar depois |
-| 1.6 | Com UI aberta, ver no terminal `[RIC watchdog]` quando chega a hora | Rede de segurança do servidor |
+| 1.1 | Tocar no ecrã, **Adicionar**, título e hora | Aparece em **Próximo** |
+| 1.2 | `py -m ric soon "Teste" 1` | Ao fim de 1 minuto: rosto laranja, painel e voz |
+| 1.3 | **Já fiz** | O painel fecha; em `py -m ric list` o lembrete passa para amanhã |
+| 1.4 | Outro alerta, **Adiar 10 min** | O painel fecha; volta a tocar 10 minutos depois |
+| 1.5 | Outro alerta, sem responder | Toca 3 vezes, de 2 em 2 minutos. 2 minutos depois o painel fecha e aparece «Ficou por responder: …» |
+| 1.6 | Dois lembretes seguidos com `soon … 1` | Aparece um; o outro só depois de responder ao primeiro |
 
-## 2. Modo sem Ollama
-
-| # | Passo | Esperado |
-|---|---|---|
-| 2.1 | Parar Ollama (ou ignorá-lo) e abrir UI | Estado “LLM indisponível”; UI carrega |
-| 2.2 | Usar lista de lembretes + player | Funcionam sem chat |
-| 2.3 | Enviar mensagem no chat | Erro amigável; música/lembretes intactos |
-
-## 3. Música (offline)
-
-Frases canónicas (chat ou botões):
-
-| Pedido | Ação |
-|---|---|
-| `Toca metal` / `Toca Caravan` | Começa a tocar |
-| `Pausa` / `Pausar` | Pausa, guarda posição |
-| `Continua` / `Retoma` | Retoma do mesmo ponto |
-| `Do começo` / `Reinicia` | Volta ao tempo 0 e toca |
-| `Volume mais baixo` / `mais alto` | Ajusta volume |
-| `Volume 40` / `mudo` | Volume absoluto / 0 |
+## 2. Voz (com Ollama)
 
 | # | Passo | Esperado |
 |---|---|---|
-| 3.1 | Tocar uma faixa | Player mostra título + tempo |
-| 3.2 | Pausar → Continuar | Retoma sem reiniciar |
-| 3.3 | Do começo | Tempo ~00:00 |
-| 3.4 | Volume slider + pedido por chat | Volume muda |
-| 3.5 | Com música a tocar, enviar `Olá` | Música **não** para |
+| 2.1 | **Falar**: «Lembra-me de regar as plantas daqui a 2 minutos.» | Confirma com «daqui a 2 minutos» e toca a essa hora |
+| 2.2 | «Lembra-me de regar as plantas.» | Pergunta a que horas |
+| 2.3 | No alerta, dizer «já fiz» (outro: «mais tarde») | Confirma (ou adia) |
+| 2.4 | «Lembra-me de tomar o comprimido às 9 horas.» | Recusa; `py -m ric list` não mostra nada novo |
+| 2.5 | «Apaga o lembrete de regar as plantas.» | Diz qual apagou; se houver vários, pergunta a hora |
+| 2.6 | «Gosto de fado.» e «De que é que eu gosto?» | Guarda-o e, quando perguntas, responde com «fado» |
+| 2.7 | Ficar calado depois de uma resposta | Bip, espera uns segundos e volta ao repouso sem falar |
+| 2.8 | «ei RIC» | Bip e escuta. Ainda falha com pronúncia portuguesa: o recurso é o botão **Falar** |
 
-## 4. Memória / perfil
-
-| # | Passo | Esperado |
-|---|---|---|
-| 4.1 | `O meu nome é Pedro` (com Ollama) | RIC confirma; perfil guardado |
-| 4.2 | Fechar e reabrir UI (`Ctrl+C` + `py -m ric ui`) | Chat e nome/preferências persistem |
-| 4.3 | `Conta-me uma história curta` | História breve em pt-PT |
-
-## 5. Voz
+## 3. Falhas e privacidade
 
 | # | Passo | Esperado |
 |---|---|---|
-| 5.1 | Disparar lembrete | Beep; TTS se Windows SAPI disponível |
-| 5.2 | Botão **Falar** (se browser suportar) | Ditado para a caixa de texto |
-| 5.3 | Browser sem STT | Mensagem clara; texto continua a funcionar |
+| 3.1 | Fechar o Ollama e falar | Frase de recurso; os lembretes continuam |
+| 3.2 | Voltar a abrir o Ollama e falar | A conversa regressa sem reiniciar o RIC |
+| 3.3 | Fechar e reabrir o RIC | Os lembretes e os gostos continuam lá |
+| 3.4 | Com `RIC_DEBUG=0`, ver o terminal depois de falar | Só tempos e números; nenhuma frase |
 
-## Critério “demo OK”
-
-Sem internet (exceto Ollama local já no PC):
-
-1. Pedir lembrete daqui a 1–2 min → alerta  
-2. Confirmar / adiar  
-3. Pedir música → “olá” não para a música  
-4. Pausa / continua / do começo / volume  
-5. Reabrir UI → lembra nome/chat e posição do player  
+A demo está pronta quando 1.1 a 1.6, 2.1, 2.3 e 2.4 passam.

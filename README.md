@@ -33,6 +33,8 @@ Se só puder mostrar **uma** coisa: **lembretes offline**.
 
 Isto **não depende** da LLM nem da Internet.
 
+Guião completo: [`docs/GUIAO-DEMO.md`](docs/GUIAO-DEMO.md).
+
 *(Screenshot / GIF / vídeo: a acrescentar quando a demo estiver estável no NUC.)*
 
 ---
@@ -45,8 +47,8 @@ Isto **não depende** da LLM nem da Internet.
 | UI kiosk | Rosto EVE + botões; `http://127.0.0.1:8787` |
 | TTS | Piper (pt_PT tugão medium) |
 | STT | faster-whisper |
-| Wake-word | openWakeWord (temporário `hey_jarvis`; alvo **«ei RIC»**) |
-| Memória mínima | Preferências / nome em SQLite |
+| Wake-word | openWakeWord com modelo próprio **«ei RIC»**; ainda frágil com pronúncia portuguesa (o botão **Falar** funciona sempre) |
+| Memória mínima | Gostos em SQLite (o nome da pessoa ainda não) |
 | LLM local (opcional) | Ollama `qwen2.5:3b` — conversa; o núcleo sobe sem Ollama |
 
 ## O que não faz (nesta PAP)
@@ -78,14 +80,15 @@ Detalhe: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md)
 
 ## Hardware
 
-Cérebro: **Intel NUC5i3RYH** → 16 GB, com **Linux Mint XFCE** (caminho principal desde 2026-12-01).
+Cérebro: **Intel NUC DN2820FYK**, se for suficiente, com **Linux Mint XFCE** (decisão D8, de 2026-12-11). Ainda por instalar e medir: até lá o RIC corre no PC de desenvolvimento.
 
 | Papel | Cérebro | SO |
 |---|---|---|
-| **Principal** | Intel **NUC5i3RYH** → 16 GB (já possui) | Linux Mint XFCE |
+| **Máquina-alvo** | Intel **NUC DN2820FYK** (Celeron, sem AVX, máx. 8 GB; já possui) | Linux Mint XFCE |
+| **Reserva** | Intel **NUC5i3RYH** → 16 GB (já possui), se o DN2820FYK falhar os critérios da D8 | Linux Mint XFCE |
 | Alternativa estudada | **Pi 5 8 GB + AI HAT+ 2** | Raspberry Pi OS |
 
-Reserva: NUC DN2820FYK (não é demo). UI: ecrã tactile no mesmo equipamento. Áudio: mic + colunas. Corpo: estrutura parada tipo gato.
+Critérios: [`docs/relatorio/decisoes.md`](docs/relatorio/decisoes.md) (D8). UI: ecrã tactile no mesmo equipamento. Áudio: mic + colunas. Corpo: estrutura parada tipo gato.
 
 Inventário: [`docs/INVENTARIO-HARDWARE.md`](docs/INVENTARIO-HARDWARE.md) · Orçamento: [`docs/ORCAMENTO.md`](docs/ORCAMENTO.md) · Estudo Pi: [`docs/estudos/RASPBERRY-PI-AI-HAT.md`](docs/estudos/RASPBERRY-PI-AI-HAT.md)
 
@@ -98,7 +101,7 @@ Windows pode servir para desenvolver; a demo corre no Mint do NUC.
 | Peça | Uso |
 |---|---|
 | Python 3 | App única (API, UI estática, voz, lembretes) |
-| SQLite | Lembretes, preferências, histórico curto |
+| SQLite | Lembretes, confirmações e gostos |
 | Piper | TTS offline PT-PT |
 | faster-whisper | STT local |
 | openWakeWord + sounddevice | Wake-word contínuo |
@@ -158,7 +161,7 @@ Abre [http://127.0.0.1:8787](http://127.0.0.1:8787).
 
 ```bash
 py -m ric add "Beber água" 09:00
-py -m ric soon "Teste" --minutos 1
+py -m ric soon "Teste" 1
 py -m ric list
 py -m ric say "Olá, eu sou o RIC."
 py -m ric voices
@@ -190,9 +193,9 @@ py -m pytest tests/ -v
 
 ## Estado e próximos passos
 
-**Feito:** arquitetura, 1.ª fatia lembretes/API/UI, Piper, Whisper, Ollama na conversa, wake contínuo (`ric.onnx`, a retreinar); tools de gostos; estudo NUC vs Pi+AI HAT (escolhido o NUC).
+**Feito:** arquitetura, 1.ª fatia lembretes/API/UI, Piper, Whisper, Ollama na conversa, wake contínuo (`ric.onnx`, a retreinar); tools de gostos; estudo NUC vs Pi+AI HAT (escolhido o NUC); alertas, privacidade e apagar por voz revistos (D9).
 
-**A seguir:** 1.º relatório (08/01/2027); retreinar «ei RIC» (`ay rick`); deploy no NUC e medir tok/s; validar tactile; PIN cuidador; música/histórias; polish para defesa.
+**A seguir:** 1.º relatório (08/01/2027); retreinar «ei RIC» (`ay rick`); deploy no DN2820FYK e medir (`py -m ric bench`); validar tactile; PIN cuidador; música/histórias; polish para defesa.
 
 Calendário oficial 2026/27 e etapas: [`docs/PLANEAMENTO.md`](docs/PLANEAMENTO.md).
 
@@ -201,7 +204,7 @@ Calendário oficial 2026/27 e etapas: [`docs/PLANEAMENTO.md`](docs/PLANEAMENTO.m
 ## Privacidade e ética
 
 - Local-first: funções essenciais sem Internet  
-- Sem gravação de áudio por defeito; logs técnicos (frases só com `RIC_DEBUG=1`)  
+- A voz da pessoa não fica gravada e as frases não vão para o registo (só com `RIC_DEBUG=1`, para desenvolvimento)  
 - Não substitui médico, enfermeiro ou cuidador  
 - Dados pessoais do aluno (CC, telefone, etc.) **não** entram neste repositório  
 

@@ -4,7 +4,7 @@
 > No PC do Pedro a pasta do projeto é `C:\Users\pedro\Desktop\PAP`.
 > Atualizar sempre que houver decisões importantes.
 
-**Última atualização:** 2026-12-20 (DN2820FYK passa a máquina-alvo, NUC5i3RYH reserva; deploy adiado para janeiro; 1.º relatório em `docs/RELATORIO-1.md`)
+**Última atualização:** 2026-12-30 (revisão dos alertas, privacidade e apagar por voz, decisão D9; DN2820FYK passa a máquina-alvo, NUC5i3RYH reserva; deploy adiado para janeiro; 1.º relatório em `docs/RELATORIO-1.md`)
 **Aluno:** Pedro Albuquerque  
 **Curso:** Profissional de Técnico/a de Informática — Sistemas (turma 3-TIS)  
 **Orientador:** Gil Ribeiro  
@@ -252,6 +252,8 @@ Pessoa  ↔  Ecrã tactile kiosk (rosto SVG estilo EVE + lab de expressões; tex
 | Música | Pastas por género + `catalogo.json` ao arrancar |
 | Histórias | `historias/*.txt` + meta; áudio opcional se existir |
 | Lembretes | Default 3× ~2 min (cuidador altera); pausa/retoma música; críticos → Telegram |
+| Ciclo dos alertas (2026-12-30, D9) | Tocam **todos** os avisos; sem resposta, 2 min depois do último o ecrã mostra «Ficou por responder…», fica no histórico e o RIC volta a ouvir. **Um alerta de cada vez.** «Adiar» recomeça a contagem |
+| Apagar por voz (2026-12-30, D9) | O programa escolhe pelo que a pessoa **disse**, não pelo `id` da LLM; na dúvida pergunta; diz o que apagou. Medicação: mesma regra ao criar e ao apagar; até haver PIN não se cria por nenhum caminho, nem pela API |
 | Cuidador | PIN 4–6 + hash + bloqueio após ~5 falhas; sessão 2–5 min + aviso 30 s |
 | Telegram | Título + sem confirmação + hora; sem chat/áudio/GPS |
 | Logs | Técnicos por defeito; `RIC_DEBUG=1` para frases; áudio não gravado |

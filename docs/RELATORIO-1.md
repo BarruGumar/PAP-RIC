@@ -29,7 +29,7 @@ O que o planeamento exigia como mínimo da etapa (lembretes sem LLM, um turno de
 
 Escrevi a aplicação nova na pasta `ric/`, em Python, e arquivei o protótipo antigo em `archive/legacy/`. Tudo corre num só processo, que serve o rosto no browser em `http://127.0.0.1:8787` e guarda os dados numa base SQLite em `ric-data/`.
 
-No dia 20/12/2026 corri a bateria de testes automáticos (`py -m pytest tests/`): **165 testes, todos a passar**, em menos de 30 segundos. O número de testes de cada subfase vai indicado abaixo.
+No dia 30/12/2026 corri a bateria de testes automáticos (`py -m pytest tests/`): **206 testes, todos a passar**, em menos de 30 segundos. O número de testes de cada subfase vai indicado abaixo.
 
 Desenvolvo num portátil com Intel Core i7-12700H (14 núcleos, 20 threads), 16 GB de RAM, placa gráfica NVIDIA GeForce RTX 3050 Ti e Windows 11 Home. Este portátil é muito mais potente do que a máquina final, e o Ollama usa lá a placa gráfica, por isso os tempos que meço nele não servem para prever os do RIC.
 
@@ -45,7 +45,8 @@ Como funciona:
 
 - Cada lembrete tem título, hora, tipo e indicação de se é diário. Fica guardado em SQLite.
 - Um vigilante corre em segundo plano, a cada poucos segundos, e dispara os lembretes que chegaram à hora: o rosto muda para alerta e o RIC diz «Atenção, é a hora de …».
-- A pessoa responde com **Já fiz** ou **Adiar 10 min**, no ecrã ou por voz. Se não responder, o RIC repete o aviso até 3 vezes, de 2 em 2 minutos (os dois valores podem mudar-se na configuração).
+- A pessoa responde com **Já fiz** ou **Adiar 10 min**, no ecrã ou por voz. Se não responder, o RIC avisa 3 vezes, de 2 em 2 minutos (os dois valores podem mudar-se na configuração). Se ninguém responder, fica escrito no ecrã o que ficou por responder e a falha fica no histórico.
+- Aparece um alerta de cada vez. Se houver dois lembretes à mesma hora, o segundo espera pela resposta ao primeiro.
 - Um lembrete diário volta para o dia seguinte depois de confirmado. Um lembrete único fica confirmado ou expirado.
 - Lembretes de medicação ou críticos ficam bloqueados: só o cuidador os poderá criar, e o modo cuidador com PIN é trabalho da etapa 2. O bloqueio reconhece também títulos com palavras como «comprimido», «xarope» ou «insulina», mesmo que o tipo escolhido seja outro.
 
@@ -61,7 +62,7 @@ No ecrã desenhei um rosto com olhos e boca de píxeis tipo LED, ciano em repous
 
 *Figura 3: alerta de um lembrete criado pela API para daqui a 1 minuto, com Já fiz e Adiar 10 min. Capturas tiradas a 20/12/2026 com o Playwright, numa base de dados temporária. O fluxo completo do lembrete está em `docs/design/fluxo-lembretes-ric.html` e a identidade visual em `docs/design/identidade-visual/IDENTIDADE.md`.*
 
-**Evidência:** `ric/reminders/service.py`, `ric/db/`, `ric/web/server.py`, `ric/web/static/`; testes `test_reminders.py` (24), `test_api.py` (6), `test_lembretes_offline.py` (1).
+**Evidência:** `ric/reminders/service.py`, `ric/db/`, `ric/web/server.py`, `ric/web/static/`; testes `test_reminders.py` (39), `test_watchdog.py` (8), `test_api.py` (9), `test_lembretes_offline.py` (1).
 
 ### 2.2 Voz e LLM (subfase 1.2) · Feito no PC
 
@@ -76,6 +77,7 @@ A parte que mais trabalho me deu foi tornar fiáveis os lembretes criados por vo
 - a hora e o título têm de ter sido ditos pela pessoa; se faltar algum, o RIC pergunta («A que horas queres que te lembre?»);
 - horas relativas («daqui a meia hora») e «amanhã» são calculadas pelo relógio do sistema, não pelo modelo;
 - por voz, um lembrete é único, a não ser que a pessoa diga «todos os dias»;
+- para apagar, o programa procura o lembrete pelas palavras da pessoa; se não encontrar nenhum, ou se houver vários, pergunta;
 - as confirmações e a recusa de medicação são frases fixas escritas por mim, por exemplo «Lembretes de medicação só o teu cuidador pode marcar.»
 
 Também fiz a conversa contínua: depois de responder, o RIC faz um bip e fica à escuta sem precisar da palavra de ativação (8 segundos se fez uma pergunta, 4 nos outros casos), até haver silêncio, uma despedida ou 6 turnos seguidos. Aos alertas pode responder-se por voz («já fiz», «adia») e essa parte não passa pela LLM. Um «sim» solto não confirma, porque num lembrete de medicação confirmar por engano é pior do que não perceber.
@@ -84,7 +86,7 @@ Se o Ollama estiver desligado, o resto do RIC arranca na mesma e a conversa resp
 
 Testei e pus de parte o Chatterbox como voz, por ser demasiado pesado para este hardware (ver secção 3).
 
-**Evidência:** `ric/voice/stt.py`, `ric/voice/tts.py`, `ric/voice/session.py`, `ric/llm/`, `ric/reminders/voz.py`, `ric/db/gostos.py`; testes `test_llm.py` (44), `test_stt.py` (18), `test_voice.py` (11), `test_voice_session.py` (14), `test_alert_voice.py` (25), `test_bench.py` (3). Explicação por módulo em `docs/codigo/ric_llm.md` e `docs/codigo/ric_voice.md`.
+**Evidência:** `ric/voice/stt.py`, `ric/voice/tts.py`, `ric/voice/session.py`, `ric/llm/`, `ric/reminders/voz.py`, `ric/db/gostos.py`; testes `test_llm.py` (55), `test_stt.py` (20), `test_voice.py` (11), `test_voice_session.py` (16), `test_alert_voice.py` (25), `test_bench.py` (3). Explicação por módulo em `docs/codigo/ric_llm.md` e `docs/codigo/ric_voice.md`.
 
 **Medições.** Para medir, criei um banco de testes (`py -m ric bench`, código em `ric/bench.py`) com 20 frases fixas em `docs/estudos/FRASES-TESTE.md`. No PC, só com texto, o `qwen2.5:3b` escolheu a ferramenta certa em 19 de 20 frases. Corrigi a que falhava («adoro», ver secção 5) e passou a **20 de 20**. Respondeu em 0,2 s, em média, nas frases de conversa e em 1,7 s no pior caso. Estes tempos são com a placa gráfica do portátil e não se aplicam ao DN2820FYK. Lá vou medir o mesmo, e também com voz. Antes de o RIC passar a pré-aquecer o Piper, o Whisper e o Ollama ao arrancar, o primeiro turno demorava cerca de 50 s. [PREENCHER: tempos stt/tts e turno completo com as 10 gravações (`py -m ric bench`)]
 
@@ -198,12 +200,24 @@ No PC de desenvolvimento, com `py -m ric ui` e o browser em `http://127.0.0.1:87
 | A LLM não tinha histórico nem sabia a data e a hora, e por isso não percebia «amanhã» nem respostas curtas como «Às 16h.» | Corrigido: histórico curto em memória (6 mensagens) e data/hora no fim do prompt |
 | A LLM esperava até 90 s por uma resposta antes de desistir | Corrigido: 20 s, configuráveis em `RIC_LLM_TIMEOUT`. O valor de 90 s ainda é o padrão interno da classe, mas a aplicação passa sempre os 20 s da configuração |
 
+Uma segunda revisão, a 30/12/2026, mostrou mais oito problemas. Os 165 testes que havia nessa altura não os apanhavam, por isso cada correção tem agora um teste próprio:
+
+| Problema | Estado |
+|---|---|
+| Com 3 avisos configurados só tocavam 2, e um lembrete diário confirmado ao primeiro aviso não tocava à hora certa no dia seguinte | Corrigido: tocam todos os avisos, todos os dias (`ric/reminders/service.py`, `ric/web/server.py`) |
+| Um lembrete ignorado deixava o RIC em alerta, sem reagir a «ei RIC» | Corrigido: o painel fecha, o ecrã mostra o que ficou por responder e o RIC volta a ouvir |
+| Com dois lembretes à mesma hora, o segundo tomava o lugar do primeiro no ecrã ao fim de 3 segundos, e «Já fiz» podia confirmar o errado | Corrigido: um alerta de cada vez |
+| «Adiar» não recomeçava a contagem, e o lembrete adiado podia expirar sem tocar | Corrigido |
+| O último áudio e as frases da pessoa ficavam gravados no computador | Corrigido: só com `RIC_DEBUG=1`, para desenvolvimento |
+| Se o Ollama arrancasse depois do RIC, a conversa ficava indisponível até reiniciar | Corrigido: o RIC volta a testar a cada pedido |
+| A rota da API que cria lembretes aceitava um campo «sou o cuidador», que deixava criar medicação sem PIN | Corrigido: o campo deixou de existir |
+| Ao apagar por voz, a LLM podia indicar o lembrete errado, e um «Comprimido» guardado com o tipo «tarefa» apagava-se sem o cuidador | Corrigido: o programa escolhe pelo que a pessoa disse, e a regra da medicação é a mesma ao criar e ao apagar |
+
 O banco de testes encontrou outro: em «Adoro ouvir histórias de antigamente», o RIC não usou a ferramenta e respondeu com o texto cru `Guarda_gosto("histórias antigas")`, que seria lido em voz alta. A causa era «adoro» não estar na lista de palavras que ativam as ferramentas de gostos. Acrescentei-a e o RIC passou a responder «Que bom! Vou lembrar-me que gostas de histórias de antigamente.». Também passei a bloquear qualquer chamada de ferramenta escrita em texto, mesmo com o nome trocado, para nunca ser lida em voz alta.
 
 **Problemas que encontrei agora e ainda não corrigi:**
 
 - O mesmo gosto pode ficar guardado duas vezes («fado e fado»).
-- A rota da API que cria lembretes aceita um campo que diz «sou o cuidador». Enquanto não houver PIN (etapa 2), qualquer programa no próprio computador pode usá-lo para criar um lembrete de medicação. A voz e os botões não usam esse campo.
 - Na conversa livre, o `qwen2.5:3b` às vezes usa construções do Brasil («está sendo»), responde de forma estranha («De nada, domingo.») ou inventa factos («Mar de Tonel»). Isto não afeta os lembretes, mas pesa na escolha do modelo.
 
 **Limite que não resolvi:** ainda não testei o RIC com pessoas idosas. Nesta PAP não há utentes reais envolvidos, por isso os testes de uso vão ser com família ou colegas. [PREENCHER: quem vai testar e quando]

@@ -26,7 +26,7 @@ O código legado foi **arquivado** em `archive/legacy/` e o sistema **reescrito*
 |---|---|
 | Interação | **Voz primeiro**; ecrã = rosto/estados; texto e botões só quando necessário |
 | Ativação | Frase **«ei RIC»** + janela de comando; botão como fallback |
-| Hardware | **NUC5i3RYH** (→16 GB), caminho principal desde 2026-12-01; ecrã tactile + mic/colunas no mesmo equipamento; Pi 5 + AI HAT+ 2 = alternativa estudada; DN2820FYK só reserva |
+| Hardware | **DN2820FYK** (sem AVX, máx. 8 GB) = máquina-alvo se for suficiente (D8, 2026-12-11); **NUC5i3RYH** (→16 GB) = reserva; ecrã tactile + mic/colunas no mesmo equipamento; Pi 5 + AI HAT+ 2 = alternativa estudada |
 | SO alvo (demo / protótipo) | **Linux Mint XFCE** no NUC |
 | SO de desenvolvimento | Windows (ou outro) **opcional** no PC de trabalho do aluno; o código deve correr no Linux do RIC |
 | Ligação rosto ↔ cérebro | Browser kiosk em `http://127.0.0.1:8787` — **sem Internet e sem Wi‑Fi no núcleo** |
@@ -242,7 +242,7 @@ Fullscreen; sem barra/tabs fáceis; idoso não abandona a UI. Saída só cuidado
 
 - Default: logs **técnicos** (erros, estados SM, «lembrete disparou») — **sem** texto completo de conversas.
 - Áudio **nunca** gravado por defeito.
-- `RIC_DEBUG=1`: pode guardar últimas N frases (só dev).
+- `RIC_DEBUG=1`: guarda as frases no registo e o último áudio em `ric-data/stt/last.wav` (só dev).
 
 ### 6.9 Backup
 
@@ -265,7 +265,7 @@ Alinhado ao P1-crono: fiabilidade → companhia → extras.
 
 ## 7. Cronograma técnico (P1-crono)
 
-Exactamente **3 etapas** de desenvolvimento, cada uma com subfases. **NUC** = caminho principal; Pi + AI HAT+ 2 = alternativa estudada (não abre etapa extra).
+Exactamente **3 etapas** de desenvolvimento, cada uma com subfases. **DN2820FYK** = máquina-alvo, **NUC5i3RYH** = reserva; Pi + AI HAT+ 2 = alternativa estudada (não abre etapa extra).
 
 | Etapa | De | Até | Subfases | Foco |
 |---|---|---|---|---|

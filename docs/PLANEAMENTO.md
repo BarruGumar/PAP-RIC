@@ -4,9 +4,9 @@
 **Turma:** 3-TIS  
 **Orientador:** Gil Ribeiro  
 **Trabalho:** RIC — Robô Interativo Companheiro  
-**Atualizado:** 2026-12-03 (estados da etapa 1 alinhados com o `CONTEXTO-PAP.md` §12)
+**Atualizado:** 2026-12-30 (hardware alinhado com a decisão D8)
 
-Um aluno, fora das aulas. A voz é a forma principal de uso; o ecrã mostra o rosto e só revela texto/botões quando necessário. SO alvo do protótipo: **Linux Mint XFCE**. Hardware: **NUC** como caminho principal; Raspberry Pi 5 + AI HAT+ 2 como alternativa estudada (não é etapa à parte).
+Um aluno, fora das aulas. A voz é a forma principal de uso; o ecrã mostra o rosto e só revela texto/botões quando necessário. SO alvo do protótipo: **Linux Mint XFCE**. Hardware: **NUC DN2820FYK** como máquina-alvo, se for suficiente, e **NUC5i3RYH** de reserva; Raspberry Pi 5 + AI HAT+ 2 como alternativa estudada (não é etapa à parte).
 
 As fichas em [`docs/metas/`](metas/README.md) dizem o que cada função é. A arquitetura (incl. detalhe ops §6) está em [`docs/ARQUITETURA.md`](ARQUITETURA.md). Este ficheiro diz **como e quando**.
 
@@ -41,13 +41,13 @@ Exactamente **3 etapas** de desenvolvimento (= 3 relatórios intercalares). Cada
 
 **Objectivo:** demonstrar lembretes offline + conversa básica por voz no caminho NUC (ou pelo menos pipeline completo no PC, com deploy NUC iniciado).
 
-| Subfase | Foco | Estado (2026-12-03) |
+| Subfase | Foco | Estado (2026-12-30) |
 |---|---|---|
 | **1.1** | Lembretes + API `:8787` + UI kiosk (rosto, Já fiz / Adiar) | Feito no PC |
 | **1.2** | Voz: STT Whisper + TTS Piper + LLM `qwen2.5:3b` + tools básicos de lembrete | Feito no PC (+ tools gostos, conversa contínua) |
 | **1.3** | Wake-word contínuo; alvo «ei RIC» (`ric.onnx`); botão fallback | Parcial: `ric.onnx` instalado, pronúncia frágil (retreinar `ay rick`) |
-| **1.4** | Deploy no **NUC** (Mint XFCE, 16 GB, kiosk, medir latência) | Por fazer |
-| **1.5** | 1.º relatório + autoavaliação (o que funciona / limites / hardware) | Por fazer |
+| **1.4** | Deploy no **DN2820FYK** (Mint XFCE, kiosk, medir com `py -m ric bench`) | Adiado para janeiro de 2027 (sem acesso ao hardware) |
+| **1.5** | 1.º relatório + autoavaliação (o que funciona / limites / hardware) | Em curso ([`RELATORIO-1.md`](RELATORIO-1.md)) |
 
 **Must da etapa 1:** lembretes sem LLM; um turno voz completo; tools criar/listar lembrete não médico.
 
@@ -106,7 +106,7 @@ Ver tabela completa em [`ARQUITETURA.md`](ARQUITETURA.md) secção 3.
 
 BackOffice e canal próprio de monitorização remota **não** entram nestas etapas como produto. O Telegram na PAP é o aviso mínimo de falha crítica; a arquitetura isola `notify` para substituir depois.
 
-**Hardware:** NUC = caminho principal de desenvolvimento e demo. Pi + AI HAT+ 2 = alternativa estudada (custo, desempenho, esforço); não abre etapa extra.
+**Hardware:** DN2820FYK = máquina-alvo da demo, NUC5i3RYH = reserva (critérios na D8); o desenvolvimento é no PC. Pi + AI HAT+ 2 = alternativa estudada (custo, desempenho, esforço); não abre etapa extra.
 
 ---
 
@@ -141,4 +141,4 @@ Ver [`ARQUITETURA.md`](ARQUITETURA.md) §6.11.
 ### Fatia voz wake→STT→LLM (estado)
 
 - Feito: botão **Falar**, Whisper STT, `VoiceSession`, API `/voice/*`, Ollama `qwen2.5:3b` + tools ler/criar/apagar lembretes não médicos, resposta em Piper; Chatterbox descartado; listagem só activos; diário reagenda ao confirmar; watchdog com `lag=`/`tts=` e TTS fora do lock; **wake contínuo** openWakeWord + `sounddevice` (modelo temporário `hey_jarvis`; UI grava em `wake_detected`).
-- Em falta: retreinar `ric.onnx` com `ay rick` (roteiro em `docs/ROTEIRO-WAKE-EI-RIC.md`); deploy NUC (1.4); tools P1 música/história; cuidador PIN.
+- Em falta: retreinar `ric.onnx` com `ay rick` (roteiro em `docs/ROTEIRO-WAKE-EI-RIC.md`); deploy no DN2820FYK (1.4); tools P1 música/história; cuidador PIN.
