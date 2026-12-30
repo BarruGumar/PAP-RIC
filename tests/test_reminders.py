@@ -130,6 +130,16 @@ def test_snooze(service: ReminderService) -> None:
     assert datetime.fromisoformat(snoozed.proximo_em) > datetime.now()
 
 
+def _acoes(service: ReminderService, rid: int) -> list[str]:
+    with service._db.connect() as conn:
+        return [
+            r["acao"]
+            for r in conn.execute(
+                "SELECT acao FROM confirmacoes WHERE lembrete_id = ?", (rid,)
+            )
+        ]
+
+
 def test_due_and_expire_after_max_alerts(service: ReminderService) -> None:
     past = datetime.now() - timedelta(minutes=1)
     item = service.create_at(
@@ -138,11 +148,12 @@ def test_due_and_expire_after_max_alerts(service: ReminderService) -> None:
     due = service.due_now()
     assert any(d.id == item.id for d in due)
 
-    for _ in range(3):
+    for _ in range(4):  # 3 avisos + a volta em que expira
         service.register_alert(item.id)
     expired = service.get(item.id)
     assert expired.estado == "expirado"
     assert expired.avisos_feitos == 3
+    assert _acoes(service, item.id) == ["expirado"]
 
 
 def test_delete_non_critical_ok(service: ReminderService) -> None:
@@ -199,7 +210,7 @@ def test_daily_ignored_reschedules_tomorrow(service: ReminderService) -> None:
     item = service.create_at(
         titulo="Beber água", proximo=past, tipo="tarefa", diario=True
     )
-    for _ in range(3):
+    for _ in range(4):
         service.register_alert(item.id)
     active = {r.id: r for r in service.list_active()}
     assert item.id in active
@@ -209,14 +220,7 @@ def test_daily_ignored_reschedules_tomorrow(service: ReminderService) -> None:
     nxt = datetime.fromisoformat(again.proximo_em)
     assert nxt.date() == (past + timedelta(days=1)).date()
     assert (nxt.hour, nxt.minute) == (past.hour, past.minute)
-    with service._db.connect() as conn:
-        acoes = [
-            r["acao"]
-            for r in conn.execute(
-                "SELECT acao FROM confirmacoes WHERE lembrete_id = ?", (item.id,)
-            )
-        ]
-    assert acoes == ["expirado"]
+    assert _acoes(service, item.id) == ["expirado"]
 
 
 @pytest.mark.parametrize(
@@ -246,3 +250,16 @@ def test_create_at_medication_title_ok_with_caregiver(
         caregiver_authenticated=True,
     )
     assert item.criado_por == "cuidador"
+
+
+def test_aviso_nao_desfaz_confirmacao_simultanea(
+    service: ReminderService, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    item = service.create(titulo="Beber água", hora="18:00", diario=True)
+    service.register_alert(item.id)
+    antes = service.get(item.id)
+    service.confirm(item.id)
+    with monkeypatch.context() as m:
+        m.setattr(service, "get", lambda _rid: antes)  # leitura feita antes da resposta
+        assert service.register_alert(item.id) is None
+    assert service.get(item.id).estado == "pendente"

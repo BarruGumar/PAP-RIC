@@ -80,8 +80,6 @@ class RicApp:
         self.events.subscribe(self._on_bus_event)
         self._watchdog_stop = threading.Event()
         self._watchdog_thread: threading.Thread | None = None
-        self._alert_lock = threading.Lock()
-        self._last_alert_key: tuple[int, int] | None = None
 
     def _on_bus_event(self, event: dict[str, Any]) -> None:
         if event.get("type") != "state":
@@ -158,76 +156,60 @@ class RicApp:
     def _watchdog_loop(self, interval: float) -> None:
         while not self._watchdog_stop.wait(interval):
             try:
-                if not self._alert_lock.acquire(blocking=False):
-                    continue
-                frase = ""
-                updated = None
-                lag_s = 0.0
-                try:
-                    due = self.reminders.due_now()
-                    if not due:
-                        continue
-                    # Um alerta de cada vez — vários em paralelo = eco no browser
-                    item = due[0]
-                    try:
-                        due_at = datetime.fromisoformat(item.proximo_em)
-                        lag_s = max(0.0, (datetime.now() - due_at).total_seconds())
-                    except ValueError:
-                        lag_s = 0.0
-                    if item.estado != "disparado":
-                        fired = self.reminders.mark_fired(item.id)
-                        if fired is None:
-                            continue
-                    updated = self.reminders.register_alert(item.id)
-                    if updated is None:
-                        continue
-                    key = (updated.id, updated.avisos_feitos)
-                    if key == self._last_alert_key:
-                        continue
-                    self._last_alert_key = key
-                    frase = format_alert_phrase(updated.titulo)
-                finally:
-                    self._alert_lock.release()
-
-                if updated is None or not frase:
-                    continue
-
-                # TTS fora do lock: não atrasa o próximo tick do watchdog.
-                t_tts = time.perf_counter()
-                wav = self.voice.synthesize_alert(
-                    frase, stem=f"alert-{updated.id}-{updated.avisos_feitos}"
-                )
-                tts_s = time.perf_counter() - t_tts
-
-                # Se confirmaram/adiaram durante o TTS, não publicar o alerta.
-                try:
-                    fresh = self.reminders.get(updated.id)
-                except LookupError:
-                    continue
-                if fresh.estado != "disparado":
-                    continue
-                if fresh.avisos_feitos != updated.avisos_feitos:
-                    continue
-
-                audio_url = f"/api/v1/tts/{wav.name}" if wav is not None else None
-                self.events.set_state("alert")
-                payload = {
-                    "type": "alert",
-                    "reminder": fresh.to_dict(),
-                    "phrase": frase,
-                    "audio_url": audio_url,
-                    "play_id": f"{fresh.id}-{fresh.avisos_feitos}",
-                }
-                if wav is None:
-                    self.voice.speak(frase, async_=True, with_beep=False)
-                self.events.publish(payload)
-                print(
-                    f"[RIC] Alerta lembrete #{fresh.id}: {fresh.titulo} "
-                    f"(lag={lag_s:.1f}s tts={tts_s:.1f}s)",
-                    flush=True,
-                )
+                self._watchdog_tick()
             except Exception as exc:  # noqa: BLE001
                 print(f"[RIC] watchdog erro: {exc}", flush=True)
+
+    def _watchdog_tick(self) -> None:
+        """Um passo do vigilante: no máximo um aviso."""
+        due = self.reminders.due_now()
+        if not due:
+            return
+        # Um alerta de cada vez — vários em paralelo = eco no browser
+        item = due[0]
+        try:
+            lag_s = (datetime.now() - datetime.fromisoformat(item.proximo_em)).total_seconds()
+        except ValueError:
+            lag_s = 0.0
+        if self.reminders.mark_fired(item.id) is None:
+            return
+        updated = self.reminders.register_alert(item.id)
+        if updated is None or updated.estado != "disparado":
+            return
+
+        frase = format_alert_phrase(updated.titulo)
+        t_tts = time.perf_counter()
+        wav = self.voice.synthesize_alert(
+            frase, stem=f"alert-{updated.id}-{updated.avisos_feitos}"
+        )
+        tts_s = time.perf_counter() - t_tts
+
+        # Se confirmaram/adiaram/apagaram durante o TTS, não publicar o alerta.
+        try:
+            fresh = self.reminders.get(updated.id)
+        except LookupError:
+            return
+        if fresh.estado != "disparado" or fresh.avisos_feitos != updated.avisos_feitos:
+            return
+
+        self.events.set_state("alert")
+        if wav is None:
+            self.voice.speak(frase, async_=True, with_beep=False)
+        self.events.publish(
+            {
+                "type": "alert",
+                "reminder": fresh.to_dict(),
+                "phrase": frase,
+                "audio_url": f"/api/v1/tts/{wav.name}" if wav is not None else None,
+                # Único por aviso: o browser ignora um play_id repetido.
+                "play_id": wav.stem if wav is not None else f"{fresh.id}-{fresh.avisos_feitos}",
+            }
+        )
+        print(
+            f"[RIC] Alerta lembrete #{fresh.id}: {fresh.titulo} "
+            f"(lag={lag_s:.1f}s tts={tts_s:.1f}s)",
+            flush=True,
+        )
 
 
 def make_handler(app: RicApp) -> type[BaseHTTPRequestHandler]:

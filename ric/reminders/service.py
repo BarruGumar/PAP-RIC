@@ -225,28 +225,46 @@ class ReminderService:
         return self.get(reminder_id)
 
     def register_alert(self, reminder_id: int) -> Reminder | None:
-        """Regista aviso; no-op se o lembrete já foi confirmado/adiado noutro sítio."""
+        """Conta mais um aviso, ou expira o lembrete se já tocaram todos.
+
+        `disparado`: tocar este aviso. Outro estado: expirou. None: já resolvido.
+        """
         item = self.get(reminder_id)
-        if item.estado not in ("pendente", "adiado", "disparado"):
+        if item.estado not in ESTADOS_ATIVOS:
             return None
-        avisos = item.avisos_feitos + 1
-        max_alerts = self._settings.reminder_max_alerts
-        if avisos >= max_alerts and item.diario:
-            # Diário ignorado: regista expirado e volta amanhã à mesma hora.
-            agora = datetime.now()
-            nxt = self._next_for_time(item.hora, agora)
-            with self._db.connect() as conn:
-                cur = conn.execute(
-                    """
-                    UPDATE lembretes
-                    SET avisos_feitos = 0, estado = 'pendente', proximo_em = ?
-                    WHERE id = ?
-                      AND estado IN ('pendente', 'adiado', 'disparado')
-                    """,
-                    (nxt.isoformat(timespec="seconds"), reminder_id),
-                )
-                if cur.rowcount == 0:
-                    return None
+        agora = datetime.now()
+        expirou = item.avisos_feitos >= self._settings.reminder_max_alerts
+        if not expirou:
+            estado, avisos = "disparado", item.avisos_feitos + 1
+            proximo = agora + timedelta(minutes=self._settings.reminder_retry_minutes)
+        elif item.diario:
+            # Diário ignorado volta amanhã à mesma hora.
+            estado, avisos = "pendente", 0
+            proximo = self._next_for_time(item.hora, agora)
+        else:
+            estado, avisos, proximo = "expirado", item.avisos_feitos, agora
+        with self._db.connect() as conn:
+            # Só muda se ninguém respondeu entretanto (um diário confirmado
+            # continua ativo, por isso o estado sozinho não chega).
+            cur = conn.execute(
+                """
+                UPDATE lembretes
+                SET avisos_feitos = ?, estado = ?, proximo_em = ?
+                WHERE id = ? AND estado = ? AND avisos_feitos = ? AND proximo_em = ?
+                """,
+                (
+                    avisos,
+                    estado,
+                    proximo.isoformat(timespec="seconds"),
+                    reminder_id,
+                    item.estado,
+                    item.avisos_feitos,
+                    item.proximo_em,
+                ),
+            )
+            if cur.rowcount == 0:
+                return None
+            if expirou:
                 conn.execute(
                     """
                     INSERT INTO confirmacoes (lembrete_id, titulo, acao, em)
@@ -254,48 +272,7 @@ class ReminderService:
                     """,
                     (reminder_id, item.titulo, agora.isoformat(timespec="seconds")),
                 )
-                conn.commit()
-            return self.get(reminder_id)
-
-        if avisos >= max_alerts:
-            estado = "expirado"
-            with self._db.connect() as conn:
-                cur = conn.execute(
-                    """
-                    UPDATE lembretes
-                    SET avisos_feitos = ?, estado = ?
-                    WHERE id = ?
-                      AND estado IN ('pendente', 'adiado', 'disparado')
-                    """,
-                    (avisos, estado, reminder_id),
-                )
-                conn.commit()
-                if cur.rowcount == 0:
-                    return None
-            return self.get(reminder_id)
-
-        estado = "disparado"
-        retry = datetime.now() + timedelta(
-            minutes=self._settings.reminder_retry_minutes
-        )
-        with self._db.connect() as conn:
-            cur = conn.execute(
-                """
-                UPDATE lembretes
-                SET avisos_feitos = ?, estado = ?, proximo_em = ?
-                WHERE id = ?
-                  AND estado IN ('pendente', 'adiado', 'disparado')
-                """,
-                (
-                    avisos,
-                    estado,
-                    retry.isoformat(timespec="seconds"),
-                    reminder_id,
-                ),
-            )
             conn.commit()
-            if cur.rowcount == 0:
-                return None
         return self.get(reminder_id)
 
     def confirm(
