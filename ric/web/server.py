@@ -353,9 +353,6 @@ def make_handler(app: RicApp) -> type[BaseHTTPRequestHandler]:
                         hora=str(body.get("hora", "")),
                         tipo=str(body.get("tipo", "tarefa")),
                         critico=bool(body.get("critico", False)),
-                        caregiver_authenticated=bool(
-                            body.get("caregiver_authenticated", False)
-                        ),
                     )
                     app.events.publish(
                         {"type": "reminders_changed", "reminder": item.to_dict()}

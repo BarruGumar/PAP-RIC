@@ -186,3 +186,15 @@ def test_voice_wake_and_utterance(http_server) -> None:
 def test_gravar_voz_e_frases_depende_de_ric_debug(tmp_path: Path, debug: bool) -> None:
     app = RicApp(Settings(data_dir=tmp_path, wake_enabled=False, debug=debug))
     assert (app.stt.keep_last, app.session.debug) == (debug, debug)
+
+
+def test_api_ignora_quem_diz_ser_cuidador(http_server) -> None:
+    base, app = http_server
+    status, _ = _request(
+        base,
+        "/api/v1/reminders",
+        {"titulo": "Comprimido", "hora": "09:00", "tipo": "medicamento", "caregiver_authenticated": True},
+        method="POST",
+    )
+    assert status == 403
+    assert app.reminders.list_all() == []
