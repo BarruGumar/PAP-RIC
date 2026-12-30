@@ -184,6 +184,7 @@ _GOSTO_HINTS = (
     "gostar",
     r"prefer\w*",
     r"favorit\w*",
+    r"ador(?:o|a|ar|amos)",  # «Adoro fado» → guardar_gosto (antes respondia com texto cru)
 )
 
 _REMINDER_TOOL_NAMES = frozenset(

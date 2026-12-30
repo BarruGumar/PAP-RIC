@@ -109,6 +109,13 @@ def test_chat_hides_embedded_tool_name() -> None:
 
     assert "listar" not in sanitize_assistant_reply("Usei listar_lembretes agora.").lower()
     assert "água" in sanitize_assistant_reply("Tens água às 15:00.").lower()
+    # Nome trocado pelo 3b (bench F16): não pode ser lido em voz alta.
+    assert "gosto" not in sanitize_assistant_reply('Guarda_gosto("histórias antigas")').lower()
+
+
+def test_select_tools_adoro_e_gosto() -> None:
+    assert select_tools("Adoro ouvir histórias de antigamente") is not None
+    assert select_tools("A minha mãe adora fado") is not None
 
 
 def test_criar_lembrete_tool_persists(tmp_path: Path) -> None:

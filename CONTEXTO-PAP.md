@@ -4,7 +4,7 @@
 > No PC do Pedro a pasta do projeto é `C:\Users\pedro\Desktop\PAP`.
 > Atualizar sempre que houver decisões importantes.
 
-**Última atualização:** 2026-12-02 (docs de migração Claude removidos; hardware NUC fechado em todo o doc; wake e legado coerentes)
+**Última atualização:** 2026-12-20 (DN2820FYK passa a máquina-alvo, NUC5i3RYH reserva; deploy adiado para janeiro; 1.º relatório em `docs/RELATORIO-1.md`)
 **Aluno:** Pedro Albuquerque  
 **Curso:** Profissional de Técnico/a de Informática — Sistemas (turma 3-TIS)  
 **Orientador:** Gil Ribeiro  
@@ -225,12 +225,12 @@ Pessoa  ↔  Ecrã tactile kiosk (rosto SVG estilo EVE + lab de expressões; tex
 | Utilizadores | Idoso (principal); cuidador (PIN local + aviso em falha crítica) |
 | Prioridade | Interação primeiro; locomoção depois |
 | Foco desta PAP | Protótipo do RIC. Recolha escolar, TAS/TIS e utentes = visão futura |
-| Hardware cérebro | **NUC5i3RYH** → 16 GB (caminho principal desde 2026-12-01); Pi 5 + AI HAT+ 2 só alternativa estudada; DN2820FYK reserva |
+| Hardware cérebro | **DN2820FYK** (Celeron N2820, sem AVX, máx. 8 GB) = máquina-alvo se for suficiente (desde 2026-12-11, decisão de reaproveitamento); **NUC5i3RYH** 16 GB = reserva, com critérios de passagem em §10; Pi 5 + AI HAT+ 2 só alternativa estudada |
 | Hardware UI | Ecrã **tactile** no mesmo equipamento (sem tablet à parte) |
 | Função única júri | **Lembretes offline** (criar → disparar → Já fiz / Adiar) |
 | MVP desta PAP | Voz offline PT + lembretes (sem LLM) + memória mínima + UI kiosk; resto = extra |
 | Pré-projeto (correções Gil) | Textos em [`docs/CORRECOES-PRE-PROJETO.md`](docs/CORRECOES-PRE-PROJETO.md) |
-| SO do protótipo / demo | **Linux Mint XFCE** no NUC; validar tactile em live USB |
+| SO do protótipo / demo | **Linux Mint XFCE** no DN2820FYK (ou no NUC5i3RYH, se for preciso); validar tactile em live USB |
 | SO de desenvolvimento | Windows (ou outro) opcional; alvo de execução = Linux do RIC |
 | Disco na máquina RIC | `/home/ric/ric-app/` + `/home/ric/ric-data/` |
 | Rede UI↔cérebro | `http://127.0.0.1:8787` — REST `/api/v1` + WS `/ws` |
@@ -266,13 +266,15 @@ Detalhe completo nível 5: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) secção
 
 ---
 
-## 10. Hardware (NUC caminho principal — 2026-12-01)
+## 10. Hardware (DN2820FYK máquina-alvo — 2026-12-11)
 
 | Papel | Cérebro | Notas |
 |---|---|---|
-| **Principal** | Intel **NUC5i3RYH** → 16 GB DDR3L | Demo; Mint XFCE; Ollama `qwen2.5:3b`. Protótipo ainda no **PC pessoal** |
-| **Reserva** | **DN2820FYK/FYB** (Celeron) | Confirmado por foto da placa; insuficiente para LLM+STT |
+| **Máquina-alvo (se for suficiente)** | Intel NUC **DN2820FYK/FYB**: Celeron N2820, 2 núcleos, **sem AVX**, máx. 8 GB DDR3L (1 canal) | Reaproveitar o equipamento mais fraco; o mais forte fica livre. Mint XFCE. Modelo LLM decidido com as medições de janeiro. Protótipo ainda no **PC pessoal** |
+| **Reserva** | Intel **NUC5i3RYH** → 16 GB DDR3L (2 canais), AVX2 | Passa a cérebro se no DN2820: resposta > ~5 s, tools certas < ~80 %, RAM > ~6,5 GB, ou STT com WER > 25 % |
 | **Alternativa estudada** | **Pi 5 8 GB + AI HAT+ 2** | Documentada; não é etapa à parte |
+
+Riscos do DN2820: sem AVX o Ollama pode ser muito lento ou falhar (`illegal instruction`) → compilar `llama.cpp`. Estimativas em [`docs/estudos/COMPARACAO-LLM.md`](docs/estudos/COMPARACAO-LLM.md); frases de teste em [`docs/estudos/FRASES-TESTE.md`](docs/estudos/FRASES-TESTE.md). Deploy (1.4) adiado para janeiro de 2027 por falta de acesso ao hardware.
 
 **UI / áudio:** ecrã tactile + mic + colunas.  
 **Corpo mínimo:** gato parado — [`docs/estudos/VISUAL-E-CORPO.md`](docs/estudos/VISUAL-E-CORPO.md).  
@@ -321,7 +323,7 @@ Fonte: Calendário PAP 2026/27 oficial (COORD.007, 23/11/2026).
 
 ### Etapas (P1-crono — exactamente 3, com subfases)
 
-Exactamente **3 etapas** (= 3 relatórios intercalares). Hardware: **NUC** caminho principal; Pi + AI HAT+ 2 = alternativa estudada (não é etapa à parte).
+Exactamente **3 etapas** (= 3 relatórios intercalares). Hardware: **DN2820FYK** máquina-alvo, **NUC5i3RYH** reserva; Pi + AI HAT+ 2 = alternativa estudada (não é etapa à parte).
 
 | Etapa | De | Até | Subfases (resumo) |
 |---|---|---|---|
@@ -330,7 +332,7 @@ Exactamente **3 etapas** (= 3 relatórios intercalares). Hardware: **NUC** camin
 | **3** Avisos + polish | 18/03/2027 | 21/05/2027 | 3.1 Telegram D1+D3 · 3.2 Polish/testes · 3.3 Docs/ética · 3.4 Stretch · 3.5 Relatório 3 |
 | Final (fora das 3) | 22/05/2027 | 18/06 + até 09/07/2027 | Relatório final + defesa |
 
-**Estado (2026-12-01):** 1.1–1.2 feitos no PC (+ tools gostos); 1.3 `ric.onnx` instalado mas pronúncia EN frágil (retreinar `ay rick`); 1.4–3.x por fazer.
+**Estado (2026-12-20):** 1.1–1.2 feitos no PC (+ tools gostos, conversa contínua); 1.3 `ric.onnx` instalado mas pronúncia EN frágil (retreinar `ay rick`); 1.4 adiada para janeiro (sem acesso ao hardware); 1.5 relatório em `docs/RELATORIO-1.md`; 2.x–3.x por fazer.
 
 Detalhe completo: [`docs/PLANEAMENTO.md`](docs/PLANEAMENTO.md) · Arquitetura: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).  
 Nota: [`docs/PLANEAMENTO-ETAPA-1.md`](docs/PLANEAMENTO-ETAPA-1.md) ainda descreve o protótipo antigo; prevalece o P1-crono com subfases e a arquitetura de 2026-10-25.
@@ -358,7 +360,7 @@ BackOffice e canal próprio de monitorização **não** entram como produto nest
 - [x] Tools **gostos** (`guardar_gosto` / `listar_gostos`) + tabela SQLite
 - [x] Lembretes por voz robustos com Ollama real: sem falsas confirmações, sem horas/títulos inventados, horas relativas, «amanhã» (2026-12-03)
 - [x] Conversa contínua (escuta sem wake word após a resposta) + responder a alertas por voz sem LLM ([`docs/CONVERSA-CONTINUA.md`](docs/CONVERSA-CONTINUA.md), 2026-12-03)
-- [ ] Validar conversa contínua com microfone real, TV ligada e no NUC
+- [ ] Validar conversa contínua com microfone real, TV ligada e na máquina-alvo
 - [x] Chatterbox testado e **descartado**; Piper é o TTS do projeto
 - [x] Wake: `ric.onnx` instalado; limitação pronúncia EN → retreinar com `ay rick`; botão Falar fallback
 - [x] Roteiro Colab ([`docs/ROTEIRO-WAKE-EI-RIC.md`](docs/ROTEIRO-WAKE-EI-RIC.md))
@@ -366,16 +368,16 @@ BackOffice e canal próprio de monitorização **não** entram como produto nest
 - [x] Migração Cursor→Claude (`CLAUDE.md`)
 - [x] Docs temporários de migração apagados e links limpos (2026-12-02)
 - [ ] Retreinar wake `ay rick` e validar «ei RIC» em pt-PT
-- [ ] Deploy Mint + 16 GB no NUC5i3RYH + medir tok/s
+- [ ] Deploy Mint no DN2820FYK + medir tempos, RAM, tools e WER (`py -m ric bench`); NUC5i3RYH se falhar os critérios de §10 (adiado para janeiro de 2027)
 - [ ] PIN cuidador → música/histórias → Telegram
-- [ ] Preencher 1.º relatório ([`docs/RELATORIO-1-ESQUELETO.md`](docs/RELATORIO-1-ESQUELETO.md))
+- [ ] Fechar 1.º relatório ([`docs/RELATORIO-1.md`](docs/RELATORIO-1.md); faltam medições e autoavaliação)
 
 ---
 
 ## 14. Próximo passo
 
 1. Retreinar wake (`ay rick`) **ou** música local / relatório 1  
-2. Deploy NUC quando o hardware estiver acessível  
+2. Deploy no DN2820FYK em janeiro (NUC5i3RYH se não chegar)  
 3. Etapa 2 (PIN, histórias, memória) conforme `docs/PLANEAMENTO.md`  
 4. Manter `CONTEXTO-PAP.md` e `docs/codigo/` actualizados
 

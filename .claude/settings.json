@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          { "type": "command", "command": "py \"$CLAUDE_PROJECT_DIR/.claude/hooks/proteger.py\"", "timeout": 10 }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          { "type": "command", "command": "py \"$CLAUDE_PROJECT_DIR/.claude/hooks/testes.py\"", "timeout": 120 }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "py \"$CLAUDE_PROJECT_DIR/.claude/hooks/docs.py\"", "timeout": 15 }
+        ]
+      }
+    ]
+  }
+}

@@ -12,6 +12,7 @@
 | `ric/core/events.py` | [ric_core_events.md](ric_core_events.md) |
 | `ric/web/server.py` + `ws.py` + `static/` | [ric_web.md](ric_web.md) |
 | `ric/voice/` (Piper TTS + Whisper STT) | [ric_voice.md](ric_voice.md) |
+| `ric/bench.py` (medições) | [ric_bench.md](ric_bench.md) |
 
 Arranque: `py -m ric ui` → `http://127.0.0.1:8787/` (REST `/api/v1/…`, WS `/ws`).
 

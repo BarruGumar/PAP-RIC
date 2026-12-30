@@ -35,6 +35,8 @@ Cada decisão grande do RIC, com a data em que ficou escrita. As primeiras vêm 
 
 ## D5 — NUC5i3RYH é o caminho principal (2026-12-01)
 
+> Substituída pela D8 (2026-12-11).
+
 **Escolha:** o cérebro do RIC é um Intel NUC5i3RYH com 16 GB, com Linux Mint XFCE e Ollama `qwen2.5:3b`.
 **Alternativas:** Raspberry Pi 5 8 GB + AI HAT+ 2 fica como alternativa estudada; o DN2820FYK fica de reserva, porque não chega para LLM + reconhecimento de voz.
 **Fonte:** `CONTEXTO-PAP.md` §9–§10 e `docs/ARQUITETURA.md`.
@@ -55,5 +57,15 @@ Cada decisão grande do RIC, com a data em que ficou escrita. As primeiras vêm 
 **Escolha:** depois de responder, bip e escuta sem wake word (~8 s após uma pergunta, ~4 s nos outros casos); pára com silêncio, despedida ou 6 turnos. Os alertas respondem-se por voz («já fiz» / «adia») sem LLM; um «sim» solto não confirma.
 **Porquê:** numa conversa, repetir «ei RIC» corta o ritmo; num lembrete de medicação, confirmar por engano é pior do que não perceber.
 **Fonte:** `CONTEXTO-PAP.md` §9 e `docs/CONVERSA-CONTINUA.md`.
+
+---
+
+## D8 — DN2820FYK passa a máquina-alvo; NUC5i3RYH fica de reserva (2026-12-11)
+
+**Escolha:** o cérebro do RIC passa a ser o Intel NUC DN2820FYK (Celeron N2820, 2 núcleos, sem AVX, máx. 8 GB), se for suficiente. O NUC5i3RYH (16 GB) fica de reserva.
+**Porquê:** reaproveitamento. Se o equipamento mais fraco chegar, o mais forte fica livre para outra função. Os riscos são conhecidos: sem AVX o Ollama pode ser muito lento ou nem arrancar (alternativa: compilar `llama.cpp`), e a memória tem metade da largura de banda.
+**Critérios para passar ao NUC5i3RYH** (medidos no DN2820 com `py -m ric bench` e `docs/estudos/FRASES-TESTE.md`): resposta a uma frase simples > ~5 s; tool certa com argumentos válidos < ~80 % das frases; RAM > ~6,5 GB; STT com WER > 25 %.
+**Consequência:** a subfase 1.4 (deploy) fica para janeiro de 2027, por falta de acesso ao hardware. O modelo LLM só se decide com essas medições.
+**Fonte:** `docs/estudos/COMPARACAO-LLM.md`, `CONTEXTO-PAP.md` §9–§10, `docs/RELATORIO-1.md` §2.4.
 
 ---

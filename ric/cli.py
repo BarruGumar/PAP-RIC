@@ -144,12 +144,26 @@ def main(argv: list[str] | None = None) -> int:
         help="Caminho do .onnx treinado (ex.: Downloads\\ei_ric.onnx)",
     )
 
+    p_bench = sub.add_parser(
+        "bench", help="Medir STT/LLM/TTS, tools e WER (docs/estudos/FRASES-TESTE.md)"
+    )
+    p_bench.add_argument("--texto", action="store_true", help="Só LLM/tools, sem áudio")
+    p_bench.add_argument("--gravar", metavar="ID", help="Gravar a frase ID (ex.: F01)")
+    p_bench.add_argument("--segundos", type=float, default=6.0)
+
     args = parser.parse_args(argv)
     settings = Settings.from_env()
 
     if args.cmd == "ui":
         run_server()
         return 0
+
+    if args.cmd == "bench":
+        from ric import bench
+
+        if args.gravar:
+            return bench.gravar(args.gravar.upper(), args.segundos, settings)
+        return bench.correr(settings, so_texto=args.texto)
 
     if args.cmd == "wake-setup":
         wake_dir = settings.data_dir / "wake"

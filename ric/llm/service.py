@@ -108,6 +108,9 @@ def sanitize_assistant_reply(text: str) -> str:
     if not raw:
         return _SAFE_REPEAT
     lowered = raw.casefold()
+    # Chamada escrita em texto com nome trocado («Guarda_gosto("…")»): nunca dizer.
+    if re.search(r"\b[a-z]+_[a-z_]+\s*\(", lowered):
+        return _SAFE_REPEAT
     for name in _TOOL_NAMES:
         if not name:
             continue

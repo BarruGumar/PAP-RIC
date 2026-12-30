@@ -19,9 +19,9 @@ Cliente **Ollama** local (`qwen2.5:3b` por defeito) + tools P1 mínimas.
 - `guardar_gosto` — grava preferência (`categoria` + `valor`) em SQLite
 - `listar_gostos` — lê gostos guardados
 
-`sanitize_assistant_reply` evita vazar nomes crus de tools para a UI/voz (ex.: `LISTAR_LEMBRETES`).  
+`sanitize_assistant_reply` evita vazar nomes crus de tools para a UI/voz (ex.: `LISTAR_LEMBRETES`), e qualquer chamada escrita em texto do tipo `nome_nome(` mesmo com nome trocado (`Guarda_gosto("…")`) → «Não percebi bem. Podes repetir?».  
 O `qwen2.5:3b` às vezes **escreve** a chamada em vez de a fazer (`Guardar_gosto({...})`, `Guardar gosto. {...}`). `_text_tool_call` converte isso numa chamada real, mas só para tools oferecidas nesse turno e, se o nome tiver espaço, só com JSON (para não confundir com frases normais).  
-Tools só entram no pedido Ollama se `select_tools()` detectar hints de lembrete **ou** gosto (cumprimentos ficam sem tools). As hints são **palavras inteiras** (regex `\b…s?\b`, aceita plural): `cria` não apanha `criança`. Inclui `médico`, `consulta`, `amanhã` e `às`.
+Tools só entram no pedido Ollama se `select_tools()` detectar hints de lembrete **ou** gosto (cumprimentos ficam sem tools). As hints são **palavras inteiras** (regex `\b…s?\b`, aceita plural): `cria` não apanha `criança`. Inclui `médico`, `consulta`, `amanhã` e `às`. Nos gostos: `gosto`, `prefer…`, `favorit…` e `adoro`/`adora`/`adorar`/`adoramos` (sem esta última, «Adoro fado» não chamava a tool e o 3b escrevia `Guarda_gosto(…)` como texto).
 
 **Proibido:** criar/apagar/editar medicamentos ou críticos (só cuidador com PIN).  
 Após criar/apagar por voz publica `reminders_changed` + `next_reminder` no WebSocket.
