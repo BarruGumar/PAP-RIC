@@ -111,3 +111,15 @@ def test_reinicio_retoma_o_alerta_por_responder(app: RicApp) -> None:
     a, _ = _dois(app)
     _vencer(app, a.id)
     assert ReminderService(app.db, app.settings).due_alert().id == a.id
+
+
+def test_adiar_recomeca_os_avisos(app: RicApp) -> None:
+    r = app.reminders.create(titulo="Beber água", hora="09:00", diario=False)
+    for _ in range(2):
+        _vencer(app, r.id)
+        app._watchdog_tick()
+    app.snooze_reminder(r.id, 10)
+    for _ in range(3):
+        _vencer(app, r.id)
+        app._watchdog_tick()
+    assert [e["reminder"]["avisos_feitos"] for e in _alertas(app)] == [1, 2, 1, 2, 3]

@@ -339,7 +339,7 @@ class ReminderService:
             conn.execute(
                 """
                 UPDATE lembretes
-                SET estado = 'adiado', proximo_em = ?
+                SET estado = 'adiado', avisos_feitos = 0, proximo_em = ?
                 WHERE id = ?
                 """,
                 (novo.isoformat(timespec="seconds"), reminder_id),

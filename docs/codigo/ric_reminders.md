@@ -11,6 +11,7 @@ Estados: `pendente` → `disparado` → `confirmado` | `adiado` | `expirado` (ig
 - **Diário ignorado:** ao expirar regista `acao='expirado'` em `confirmacoes` e reagenda para a próxima ocorrência de `hora` (`pendente`, `avisos_feitos=0`). Nunca fica `expirado` para sempre.
 - **One-shot (`diario=False`):** ao confirmar fica `confirmado`; ignorado fica `expirado`, também registado em `confirmacoes`.
 - `register_alert` conta o aviso e agenda o seguinte: devolve `disparado` (tocar), outro estado (expirou) ou `None` (alguém respondeu entretanto).
+- **Adiar** recomeça a contagem: quando voltar, o lembrete tem outra vez direito a todos os avisos.
 - **Um alerta de cada vez** (`due_alert`): enquanto um lembrete está `disparado` à espera de resposta, os outros esperam. Tocam quando ele for confirmado, adiado ou expirar (com os valores por defeito, cerca de 6 minutos no máximo).
 - Watchdog (~3 s, `RicApp._watchdog_tick`): no máximo um aviso por passo; regista `lag=` (atraso desde `proximo_em`) e `tts=`.
 
