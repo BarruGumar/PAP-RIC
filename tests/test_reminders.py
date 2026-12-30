@@ -185,23 +185,51 @@ def test_delete_medicamento_with_caregiver_ok(service: ReminderService) -> None:
     assert service.list_all() == []
 
 
-def test_find_by_titulo(service: ReminderService) -> None:
-    service.create(titulo="Beber água", hora="18:00", tipo="tarefa")
-    service.create(titulo="Passear", hora="17:00", tipo="tarefa")
-    hits = service.find_by_titulo("água")
-    assert len(hits) == 1
-    assert hits[0].titulo == "Beber água"
+@pytest.mark.parametrize(
+    "dito, esperado",
+    [
+        ("Apaga o lembrete de ligar ao João.", ["Ligar ao João 19:00"]),
+        ("Apaga o lembrete da Maria, por favor.", ["Ligar à Maria 18:00"]),
+        ("Podes apagar, se fazes favor, ligar à Maria?", ["Ligar à Maria 18:00"]),
+        ("apaga regar as plantas", ["Regar plantas 09:00", "Regar plantas 11:00"]),
+        ("apaga regar as plantas das 11 horas", ["Regar plantas 11:00"]),
+        ("apaga regar as plantas das 9h", ["Regar plantas 09:00"]),
+        ("apaga regar as plantas às onze", ["Regar plantas 11:00"]),
+        ("apaga o das 6 da tarde", ["Ligar à Maria 18:00"]),
+        # Nunca o parecido: nem outra pessoa, nem outra coisa à mesma hora, nem outra hora.
+        ("apaga ligar ao médico", []),
+        ("apaga o jantar das 18:00", []),
+        ("apaga regar as plantas das 10 horas", []),
+        ("apaga o das 10 horas", []),  # o Passear é às 15:10
+        ("apaga o das 3 e 10", ["Passear 15:10"]),
+        ("apaga o lembrete", []),
+    ],
+)
+def test_match_dito(service: ReminderService, dito: str, esperado: list[str]) -> None:
+    for titulo, hora in (
+        ("Ligar à Maria", "18:00"),
+        ("Ligar ao João", "19:00"),
+        ("Regar plantas", "09:00"),
+        ("Regar plantas", "11:00"),
+        ("Passear", "15:10"),
+    ):
+        service.create(titulo=titulo, hora=hora)
+    assert sorted(f"{r.titulo} {r.hora}" for r in service.match_dito(dito)) == esperado
 
 
-def test_find_by_titulo_tolera_artigos_e_acentos(service: ReminderService) -> None:
-    service.create(titulo="Regar plantas", hora="18:30", tipo="tarefa")
-    service.create(titulo="Beber água", hora="18:00", tipo="tarefa")
-    assert [r.titulo for r in service.find_by_titulo("regar as plantas")] == ["Regar plantas"]
-    assert [r.titulo for r in service.find_by_titulo("a planta")] == ["Regar plantas"]
-    assert [r.titulo for r in service.find_by_titulo("beber agua")] == ["Beber água"]
-    # Todas as palavras têm de aparecer: não apaga o lembrete errado.
-    assert service.find_by_titulo("regar o jardim") == []
-    assert service.find_by_titulo("o") == []
+def test_match_dito_ignora_os_ja_resolvidos(service: ReminderService) -> None:
+    antigo = service.create(titulo="Beber água", hora="18:00", diario=False)
+    service.confirm(antigo.id)
+    novo = service.create(titulo="Beber água", hora="18:00")
+    assert [r.id for r in service.match_dito("apaga beber água")] == [novo.id]
+
+
+def test_apagar_comprimido_do_tipo_tarefa_exige_cuidador(service: ReminderService) -> None:
+    r = service.create(
+        titulo="Comprimido", hora="09:00", tipo="tarefa", caregiver_authenticated=True
+    )
+    with pytest.raises(ReminderPermissionError):
+        service.delete(r.id)
 
 
 def test_daily_ignored_reschedules_tomorrow(service: ReminderService) -> None:

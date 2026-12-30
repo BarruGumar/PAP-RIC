@@ -914,3 +914,111 @@ def test_ollama_que_arranca_depois_ou_volta(monkeypatch: pytest.MonkeyPatch) -> 
     for vivo[0] in (False, True, False, False, True):
         respostas.append(llm.chat("olá"))
     assert respostas == [FALLBACK_REPLY, "Olá!", FALLBACK_REPLY, FALLBACK_REPLY, "Olá!"]
+
+
+def _apagar_chat_fn(args: dict, vezes: int = 1):
+    """Modelo falso: chama sempre apagar_lembrete com estes argumentos."""
+    call = {"function": {"name": "apagar_lembrete", "arguments": args}}
+
+    def chat_fn(_messages, _tools):
+        return {"message": {"content": "", "tool_calls": [call] * vezes}}
+
+    return chat_fn
+
+
+@pytest.mark.parametrize(
+    "conversa, resposta, ficam",
+    [
+        (
+            ["Apaga o lembrete de ligar à Maria"],
+            "Pronto, apaguei o lembrete de ligar à Maria às 18:00.",
+            {"Ligar ao João 19:00", "Regar plantas 10:00", "Regar plantas 11:00", "Comprimido 09:00"},
+        ),
+        (["Apaga o jantar"], "Que lembrete queres apagar?", None),
+        (
+            ["Apaga o jantar", "O do João"],
+            "Pronto, apaguei o lembrete de ligar ao João às 19:00.",
+            {"Ligar à Maria 18:00", "Regar plantas 10:00", "Regar plantas 11:00", "Comprimido 09:00"},
+        ),
+        (
+            ["Apaga regar as plantas"],
+            "Tenho vários parecidos. A que horas é o que queres apagar?",
+            None,
+        ),
+        (
+            ["Apaga regar as plantas", "O das 11 horas"],
+            "Pronto, apaguei o lembrete de regar plantas às 11:00.",
+            {"Ligar à Maria 18:00", "Ligar ao João 19:00", "Regar plantas 10:00", "Comprimido 09:00"},
+        ),
+        # A hora só escolhe entre os «regar plantas»: o da Maria (18:00) não conta.
+        (["Apaga regar as plantas", "O das 18 horas"], "Que lembrete queres apagar?", None),
+        (
+            ["Apaga o comprimido"],
+            "Lembretes de medicação só o teu cuidador pode apagar.",
+            None,
+        ),
+    ],
+)
+def test_apagar_segue_o_que_foi_dito_e_nao_o_modelo(
+    tmp_path: Path, conversa: list[str], resposta: str, ficam: set[str] | None
+) -> None:
+    svc = _reminders(tmp_path)
+    for titulo, hora in (
+        ("Ligar à Maria", "18:00"),
+        ("Ligar ao João", "19:00"),
+        ("Regar plantas", "10:00"),
+        ("Regar plantas", "11:00"),
+    ):
+        svc.create(titulo=titulo, hora=hora)
+    svc.create(titulo="Comprimido", hora="09:00", tipo="tarefa", caregiver_authenticated=True)
+    todos = {f"{r.titulo} {r.hora}" for r in svc.list_all()}
+    errado = svc.match_dito("regar plantas das 10 horas")[0].id
+    llm = LlmService(reminders=svc, chat_fn=_apagar_chat_fn({"id": errado}))
+    for frase in conversa:
+        reply = llm.chat(frase)
+    assert reply == resposta
+    assert {f"{r.titulo} {r.hora}" for r in svc.list_all()} == (ficam or todos)
+
+
+def test_apagar_repetidos_iguais_tira_o_proximo(tmp_path: Path) -> None:
+    svc = _reminders(tmp_path)
+    primeiro, segundo = (svc.create(titulo="Beber água", hora="18:00") for _ in range(2))
+    # O modelo repete a chamada: mesmo assim só sai um.
+    llm = LlmService(reminders=svc, chat_fn=_apagar_chat_fn({}, vezes=2))
+    assert llm.chat("Apaga o lembrete de beber água").startswith("Pronto, apaguei")
+    assert [r.id for r in svc.list_all()] == [segundo.id]
+
+
+def _dois_para_ligar(tmp_path: Path) -> ReminderService:
+    svc = _reminders(tmp_path)
+    svc.create(titulo="Ligar à Maria", hora="18:00")
+    svc.create(titulo="Ligar ao João", hora="19:00")
+    return svc
+
+
+def test_resposta_a_que_lembrete_conta_mesmo_sem_tool(tmp_path: Path) -> None:
+    """O 3b real respondia «Não encontrei…» a «O do João.» em vez de chamar a tool."""
+    svc = _dois_para_ligar(tmp_path)
+    respostas = iter([_apagar_chat_fn({})(None, None), {"message": {"content": "Não encontrei."}}])
+    llm = LlmService(reminders=svc, chat_fn=lambda _m, _t: next(respostas))
+    assert llm.chat("Apaga o jantar.") == "Que lembrete queres apagar?"
+    assert llm.chat("O do João.") == "Pronto, apaguei o lembrete de ligar ao João às 19:00."
+    assert [r.titulo for r in svc.list_all()] == ["Ligar à Maria"]
+
+
+def test_pedido_novo_depois_da_pergunta_nao_apaga(tmp_path: Path) -> None:
+    """Com a pergunta à vista, o 3b real chamava apagar em vez de criar."""
+    svc = _dois_para_ligar(tmp_path)
+
+    def chat_fn(messages, _tools):
+        novo = messages[-1]["content"].startswith("Lembra-me")
+        if novo and not any("queres apagar?" in m["content"] for m in messages):
+            args = {"titulo": "Ligar à Maria", "hora": "18:00"}
+            return {"message": {"content": "", "tool_calls": [
+                {"function": {"name": "criar_lembrete", "arguments": args}}]}}
+        return _apagar_chat_fn({})(messages, _tools)
+
+    llm = LlmService(reminders=svc, chat_fn=chat_fn)
+    llm.chat("Apaga o jantar.")
+    assert llm.chat("Lembra-me de ligar à Maria às 18 horas.").startswith("Combinado")
+    assert len(svc.list_all()) == 3

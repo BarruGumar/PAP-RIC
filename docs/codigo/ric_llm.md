@@ -17,7 +17,7 @@ Cliente **Ollama** local (`qwen2.5:3b` por defeito) + tools P1 mínimas.
 - `listar_lembretes` — só **activos** (`pendente` / `adiado` / `disparado`), com `proximo_em`
 - `proximo_lembrete` — leitura
 - `criar_lembrete` — cria rotina **não médica** (`tarefa` / `consulta` / `outro`) com `titulo` + `hora` HH:MM
-- `apagar_lembrete` — apaga rotina **autorizada** (não médica / não crítica) por `id` ou `titulo`
+- `apagar_lembrete` — apaga uma rotina **não médica**, escolhida pelo que a pessoa disse (ver abaixo)
 - `guardar_gosto` — grava preferência (`categoria` + `valor`) em SQLite
 - `listar_gostos` — lê gostos guardados
 
@@ -47,6 +47,10 @@ Quando o resultado de uma tool traz `"dizer"`, o RIC diz essa frase **tal e qual
 | Falta o quê | «O que queres que te lembre?» |
 | Falta a hora | «A que horas queres que te lembre?» |
 | Medicação | «Lembretes de medicação só o teu cuidador pode marcar.» |
+| Lembrete apagado | «Pronto, apaguei o lembrete de {título} às {HH:MM}.» |
+| Apagar: nenhum bate certo | «Que lembrete queres apagar?» |
+| Apagar: há vários | «Tenho vários parecidos. A que horas é o que queres apagar?» |
+| Apagar medicação | «Lembretes de medicação só o teu cuidador pode apagar.» |
 | Gosto guardado | «Que bom! Vou lembrar-me que gostas de {valor}.» |
 
 Depois de uma pergunta, a frase seguinte recebe as tools de lembrete mesmo sem hints («De beber chá.»).
@@ -64,6 +68,16 @@ Por esta ordem:
 6. **Dia:** «amanhã» → dia seguinte, «depois de amanhã» → +2 dias, mesmo que a hora ainda não tenha passado hoje (antes, às 19:00, «amanhã às 20h» ficava para hoje). Conta a frase actual e, se o RIC acabou de perguntar «A que horas…?», também a anterior («Amanhã lembra-me de ligar ao médico» → «Às 9h.»). Dias da semana («segunda-feira») ainda não são suportados.
 
 Limitações: confirma que **há** uma hora, não que o modelo a converteu bem («às 9» → 21:00 passaria); se a hora foi dita num turno anterior e a pessoa só diz «sim, cria», o RIC volta a perguntar.
+
+## Validações de `apagar_lembrete`
+
+O modelo só decide **que** é para apagar. Os argumentos (`id`, `titulo`) são ignorados, porque o 3b às vezes dava o `id` de outro lembrete e o RIC apagava o errado.
+
+1. O lembrete é escolhido por `ReminderService.match_dito` com a frase da pessoa. Depois de «A que horas…?», junta-se a frase anterior («Apaga regar as plantas» → «O das 11 horas»).
+2. Nenhum → pergunta qual. Vários → pergunta a hora. Dois iguais no título e na hora → apaga o próximo a tocar.
+3. Medicação ou crítico → recusa com frase fixa.
+4. Se a pessoa responde à pergunta («O do João.») e o 3b não chama a tool, o programa trata a resposta na mesma. Se em vez disso pede um lembrete novo («Lembra-me de…»), a pergunta sai do histórico, senão o 3b chamava apagar em vez de criar.
+5. No máximo **um** por frase, mesmo que o modelo repita a chamada. Não pede confirmação antes; diz no fim o que apagou.
 
 ## «você» em vez de «tu»
 

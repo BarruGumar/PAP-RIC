@@ -36,6 +36,35 @@ def palavras(texto: str) -> set[str]:
     }
 
 
+# Horas por extenso, como o Whisper às vezes as escreve («às onze»).
+_NUMEROS = {
+    palavras(n).pop(): str(i)
+    for i, n in enumerate(
+        "duas três quatro cinco seis sete oito nove dez onze doze treze catorze "
+        "quinze dezasseis dezassete dezoito dezanove vinte".split(),
+        2,
+    )
+}
+# Palavras do pedido que não dizem qual é o lembrete.
+_PEDIDO = palavras(
+    "apaga apagar remove remover cancela cancelar tira tirar quero podes favor "
+    "lembretes hora manhã tarde noite"
+)
+
+
+def _palavras_ditas(texto: str) -> set[str]:
+    """Como `palavras`, com as horas iguais: «às onze», «11h» → '11'; «09» → '9'."""
+    separado = re.sub(r"(?<=\d)h(?=\d|\b)", " ", texto.casefold())
+    return {
+        str(int(w)) if w.isdigit() else _NUMEROS.get(w, w) for w in palavras(separado)
+    }
+
+
+def _so_cuidador(titulo: str, tipo: str, critico: bool) -> bool:
+    """Regra 2A, igual para criar e apagar."""
+    return critico or tipo == "medicamento" or parece_medicacao(titulo)
+
+
 class ReminderPermissionError(PermissionError):
     """Criação de lembrete crítico/medicamento sem cuidador autenticado."""
 
@@ -88,10 +117,7 @@ class ReminderService:
         if not titulo:
             raise ValueError("O título não pode estar vazio.")
 
-        needs_caregiver = (
-            critico or tipo == "medicamento" or parece_medicacao(titulo)
-        )
-        if needs_caregiver and not caregiver_authenticated:
+        if _so_cuidador(titulo, tipo, critico) and not caregiver_authenticated:
             raise ReminderPermissionError(
                 "Lembretes de medicação/críticos só o cuidador pode criar (PIN)."
             )
@@ -135,19 +161,28 @@ class ReminderService:
             raise LookupError(f"Lembrete #{reminder_id} não encontrado.")
         return self._row(row)
 
-    def find_by_titulo(self, titulo: str) -> list[Reminder]:
-        """Procura por título: substring; senão, todas as palavras do pedido no título."""
-        needle = (titulo or "").strip().casefold()
-        if not needle:
-            return []
-        todos = self.list_all()
-        hits = [r for r in todos if needle in (r.titulo or "").casefold()]
-        if hits:
-            return hits
-        pedido = palavras(needle)
-        if not pedido:
-            return []
-        return [r for r in todos if pedido <= palavras(r.titulo or "")]
+    def match_dito(self, texto: str) -> list[Reminder]:
+        """Lembretes ativos que a pessoa nomeou neste texto, pela ordem em que tocam.
+
+        Conta se disse o título todo, ou se tudo o que disse está no título e na
+        hora. Só parecido não chega: «ligar ao João» nunca dá «Ligar à Maria».
+        """
+        dito = _palavras_ditas(texto)
+        essencial = dito - _PEDIDO
+        numeros = {w for w in dito if w.isdigit()}
+        achados: list[tuple[int, Reminder]] = []
+        for r in self.list_active():
+            titulo = _palavras_ditas(r.titulo)
+            h, m = map(int, r.hora.split(":"))
+            horas = {str(h), str(h % 12 or 12)}  # «às 6» também serve para as 18:00
+            todas = titulo | horas | {str(m)}
+            # Os minutos só contam com a hora: «das 10» não é o das 15:10.
+            if numeros and not (numeros <= todas and numeros & (titulo | horas)):
+                continue
+            if (titulo and titulo <= dito) or (essencial and essencial <= todas):
+                achados.append((len(todas & dito), r))
+        melhor = max((n for n, _ in achados), default=0)
+        return [r for n, r in achados if n == melhor]
 
     def delete(
         self,
@@ -157,8 +192,7 @@ class ReminderService:
     ) -> Reminder:
         """Apaga lembrete. Medicação/críticos só com cuidador autenticado."""
         item = self.get(reminder_id)
-        needs_caregiver = item.critico or item.tipo == "medicamento"
-        if needs_caregiver and not caregiver_authenticated:
+        if _so_cuidador(item.titulo, item.tipo, item.critico) and not caregiver_authenticated:
             raise ReminderPermissionError(
                 "Lembretes de medicação/críticos só o cuidador pode apagar (PIN)."
             )

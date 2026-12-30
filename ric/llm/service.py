@@ -17,6 +17,7 @@ from ric.llm.prompt import (
     TOOLS,
     select_tools,
 )
+from ric.reminders.models import Reminder
 from ric.reminders.service import ReminderPermissionError, ReminderService, palavras, parece_medicacao
 
 ChatFn = Callable[[list[dict[str, Any]], list[dict[str, Any]] | None], dict[str, Any]]
@@ -31,7 +32,11 @@ _TOOL_NAMES = frozenset(
 _SAFE_REPEAT = "Não percebi bem. Podes repetir?"
 _PERGUNTA_O_QUE = "O que queres que te lembre?"
 _PERGUNTA_HORA = "A que horas queres que te lembre?"
-_PERGUNTAS = frozenset({_PERGUNTA_O_QUE, _PERGUNTA_HORA})
+_PERGUNTA_APAGAR_QUAL = "Que lembrete queres apagar?"
+_PERGUNTA_APAGAR_HORA = "Tenho vários parecidos. A que horas é o que queres apagar?"
+_PERGUNTAS_APAGAR = frozenset({_PERGUNTA_APAGAR_QUAL, _PERGUNTA_APAGAR_HORA})
+_PERGUNTAS = frozenset({_PERGUNTA_O_QUE, _PERGUNTA_HORA}) | _PERGUNTAS_APAGAR
+_PEDIDO_NOVO_RE = re.compile(r"\b(?:lembra|relembra|cria|marca)\b")
 HISTORY_MAX_MESSAGES = 6
 HISTORY_IDLE_SECONDS = 120.0
 
@@ -154,6 +159,7 @@ class LlmService:
         self._history: deque[dict[str, str]] = deque(maxlen=HISTORY_MAX_MESSAGES)
         self._last_turn: datetime | None = None
         self._turn_text = ""
+        self._apagou = False
         self._a_perguntar = False
         # None = ainda não respondeu: testar outra vez no próximo pedido.
         self._probed_ok: bool | None = None
@@ -224,12 +230,17 @@ class LlmService:
             # Resposta a «O que…?» / «A que horas…?» («De beber chá.») sem hints.
             tools = select_tools("lembrete")
         self._a_perguntar = False
+        if _PEDIDO_NOVO_RE.search(text.casefold()):
+            # «Lembra-me de…» não responde a «Que lembrete queres apagar?»; com a
+            # pergunta à vista, o 3b chamava apagar em vez de criar.
+            self._tirar_perguntas(_PERGUNTAS_APAGAR)
         messages: list[dict[str, Any]] = [
             {"role": "system", "content": f"{SYSTEM_PROMPT}\n\n{format_agora(agora)}"},
             *self._history,
             {"role": "user", "content": text},
         ]
         self._turn_text = text
+        self._apagou = False
         tool_ok = False
         retried = False
         rounds = 0
@@ -245,6 +256,10 @@ class LlmService:
                     if parsed is not None:
                         _log(f"tool call em texto convertida: {_tool_name(parsed)}")
                         tool_calls = [parsed]
+                        message = {"role": "assistant", "content": "", "tool_calls": tool_calls}
+                    elif self._pergunta_pendente() in _PERGUNTAS_APAGAR and self._lembretes_ditos():
+                        # «O do João.»: respondeu à pergunta, mas o 3b não chamou a tool.
+                        tool_calls = [{"function": {"name": "apagar_lembrete", "arguments": {}}}]
                         message = {"role": "assistant", "content": "", "tool_calls": tool_calls}
                 dizer = None
                 if tool_calls and tools:
@@ -278,9 +293,7 @@ class LlmService:
                     elif tool_ok:
                         # Pergunta(s) respondida(s): tirar do histórico, senão o
                         # 3b repetia «A que horas…?» no pedido seguinte.
-                        while self._history and self._history[-1]["content"] in _PERGUNTAS:
-                            self._history.pop()
-                            self._history.pop()
+                        self._tirar_perguntas(_PERGUNTAS)
                     return reply
                 if not retried:
                     # O 3b às vezes devolve 1 token vazio; uma 2.ª tentativa resolve.
@@ -303,6 +316,24 @@ class LlmService:
             return FALLBACK_REPLY
         _log("LLM sem conteúdo útil — fallback")
         return FALLBACK_REPLY
+
+    def _pergunta_pendente(self) -> str | None:
+        """A última coisa que o RIC disse, se foi uma das perguntas fixas."""
+        ultima = self._history[-1]["content"] if self._history else None
+        return ultima if ultima in _PERGUNTAS else None
+
+    def _tirar_perguntas(self, perguntas: frozenset[str]) -> None:
+        while self._pergunta_pendente() in perguntas:
+            self._history.pop()
+            self._history.pop()
+
+    def _lembretes_ditos(self) -> list[Reminder]:
+        """Lembretes que a pessoa nomeou agora, para apagar."""
+        dito = self._turn_text
+        if self._pergunta_pendente() == _PERGUNTA_APAGAR_HORA:
+            # «O das 11 horas» só faz sentido com o título dito antes.
+            dito = f"{self._history[-2]['content']} {dito}"
+        return self.reminders.match_dito(dito)
 
     def _call_chat(
         self,
@@ -329,7 +360,7 @@ class LlmService:
         if name == "criar_lembrete":
             return self._tool_criar(args)
         if name == "apagar_lembrete":
-            return self._tool_apagar(args)
+            return self._tool_apagar()
         if name == "guardar_gosto":
             return self._tool_guardar_gosto(args)
         if name == "listar_gostos":
@@ -428,8 +459,9 @@ class LlmService:
                 # Por voz é único, salvo se a pessoa pedir «todos os dias».
                 diario = _DIARIO_RE.search(self._turn_text.casefold()) is not None
                 # «amanhã» dito agora, ou na frase antes de «A que horas…?».
-                em_pergunta = bool(self._history) and self._history[-1]["content"] in _PERGUNTAS
-                texto_dia = " ".join([self._turn_text, *(anteriores[-1:] if em_pergunta else [])])
+                texto_dia = " ".join(
+                    [self._turn_text, *(anteriores[-1:] if self._pergunta_pendente() else [])]
+                )
                 dias = _dias_a_frente(texto_dia)
                 agora = self._clock()
                 if dias:
@@ -479,74 +511,57 @@ class LlmService:
         _log(f"lembrete criado via voz: #{item.id}")
         return json.dumps(payload, ensure_ascii=False)
 
-    def _tool_apagar(self, args: dict[str, Any]) -> str:
+    def _tool_apagar(self) -> str:
+        """Apaga o lembrete que a pessoa nomeou.
+
+        Os argumentos do modelo não contam: o 3b às vezes dá o id de outro.
+        """
         if self.reminders is None:
             return json.dumps(
                 {"erro": "Serviço de lembretes indisponível."},
                 ensure_ascii=False,
             )
-        raw_id = args.get("id")
-        titulo = str(args.get("titulo") or "").strip()
-        reminder_id: int | None = None
-        if raw_id is not None and str(raw_id).strip() != "":
-            try:
-                reminder_id = int(raw_id)
-            except (TypeError, ValueError):
-                return json.dumps({"erro": "ID de lembrete inválido."}, ensure_ascii=False)
-
-        if reminder_id is None and not titulo:
+        if self._apagou:
+            return json.dumps({"erro": "Já apagaste um neste pedido."}, ensure_ascii=False)
+        matches = self._lembretes_ditos()
+        if not matches:
             return json.dumps(
-                {"erro": "Indica o id ou o título do lembrete a apagar."},
+                {"erro": "Falta saber qual.", "dizer": _PERGUNTA_APAGAR_QUAL},
                 ensure_ascii=False,
             )
-
-        if reminder_id is None:
-            matches = self.reminders.find_by_titulo(titulo)
-            if not matches:
-                return json.dumps(
-                    {"erro": f"Não encontrei lembrete com «{titulo}»."},
-                    ensure_ascii=False,
-                )
-            if len(matches) > 1:
-                opcoes = [
-                    {"id": r.id, "titulo": r.titulo, "hora": r.hora, "tipo": r.tipo}
-                    for r in matches
-                ]
-                return json.dumps(
-                    {
-                        "erro": "Há vários lembretes parecidos. Diz o id ou a hora.",
-                        "opcoes": opcoes,
-                    },
-                    ensure_ascii=False,
-                )
-            reminder_id = matches[0].id
-
-        try:
-            item = self.reminders.delete(
-                reminder_id,
-                caregiver_authenticated=False,
+        # Iguais no título e na hora: a pergunta não os distinguia, sai o próximo.
+        if len({(r.titulo.casefold(), r.hora) for r in matches}) > 1:
+            return json.dumps(
+                {"erro": "Há vários parecidos.", "dizer": _PERGUNTA_APAGAR_HORA},
+                ensure_ascii=False,
             )
+        try:
+            item = self.reminders.delete(matches[0].id, caregiver_authenticated=False)
         except ReminderPermissionError as exc:
-            return json.dumps({"erro": str(exc)}, ensure_ascii=False)
+            return json.dumps(
+                {
+                    "erro": str(exc),
+                    "dizer": "Lembretes de medicação só o teu cuidador pode apagar.",
+                },
+                ensure_ascii=False,
+            )
         except LookupError as exc:
             return json.dumps({"erro": str(exc)}, ensure_ascii=False)
 
-        payload = {
-            "ok": True,
-            "apagado": {
-                "id": item.id,
-                "titulo": item.titulo,
-                "hora": item.hora,
-                "tipo": item.tipo,
-            },
-        }
+        self._apagou = True
         if self.on_reminders_changed is not None:
             try:
                 self.on_reminders_changed(item.to_dict())
             except Exception as exc:  # noqa: BLE001
                 _log(f"on_reminders_changed falhou: {exc}")
         _log(f"lembrete apagado via voz: #{item.id}")
-        return json.dumps(payload, ensure_ascii=False)
+        return json.dumps(
+            {
+                "ok": True,
+                "dizer": f"Pronto, apaguei o lembrete de {_titulo_na_frase(item.titulo)} às {item.hora}.",
+            },
+            ensure_ascii=False,
+        )
 
     def _tool_guardar_gosto(self, args: dict[str, Any]) -> str:
         if self.gostos is None:
@@ -615,9 +630,13 @@ def _proximo_relativo(agora: datetime, delta: timedelta) -> datetime:
     return alvo.replace(second=0) + timedelta(minutes=1)
 
 
+def _titulo_na_frase(titulo: str) -> str:
+    return f"{titulo[:1].lower()}{titulo[1:]}"
+
+
 def _frase_criado(item: Any, agora: datetime, relativa: timedelta | None = None) -> str:
     """«Combinado, lembro-te de jantar [todos os dias|amanhã] às 20:00.»"""
-    titulo = f"{item.titulo[:1].lower()}{item.titulo[1:]}"
+    titulo = _titulo_na_frase(item.titulo)
     if relativa is not None and relativa < timedelta(hours=1):
         # Exacto ao segundo: «às 19:53» enganava (tocava às 19:53:40).
         n = int(relativa.total_seconds() // 60)
