@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 
 from ric.config import Settings
+from ric.reminders.models import Reminder
+from ric.reminders.service import ReminderService
 from ric.web.server import RicApp
 
 
@@ -73,3 +75,39 @@ def test_sem_resposta_o_ric_volta_a_ouvir(app: RicApp) -> None:
     assert app.events.state == "idle"
     app.session.on_wake()
     assert app.events.state == "listening"
+
+
+def _dois(app: RicApp) -> tuple[Reminder, Reminder]:
+    a, b = (app.reminders.create(titulo=t, hora="09:00", diario=False) for t in ("Regar", "Passear"))
+    _vencer(app, a.id)
+    _vencer(app, b.id)
+    app._watchdog_tick()
+    app._watchdog_tick()
+    return a, b
+
+
+def _titulos(app: RicApp) -> list[str]:
+    return [e["reminder"]["titulo"] for e in _alertas(app)]
+
+
+def test_segundo_espera_pela_resposta_ao_primeiro(app: RicApp) -> None:
+    a, _ = _dois(app)
+    assert _titulos(app) == ["Regar"]
+    app.confirm_reminder(a.id)
+    app._watchdog_tick()
+    assert _titulos(app) == ["Regar", "Passear"]
+
+
+def test_segundo_toca_quando_o_primeiro_expira(app: RicApp) -> None:
+    a, _ = _dois(app)
+    for _ in range(3):
+        _vencer(app, a.id)
+        app._watchdog_tick()
+    app._watchdog_tick()
+    assert _titulos(app) == ["Regar"] * 3 + ["Passear"]
+
+
+def test_reinicio_retoma_o_alerta_por_responder(app: RicApp) -> None:
+    a, _ = _dois(app)
+    _vencer(app, a.id)
+    assert ReminderService(app.db, app.settings).due_alert().id == a.id

@@ -145,8 +145,7 @@ def test_due_and_expire_after_max_alerts(service: ReminderService) -> None:
     item = service.create_at(
         titulo="Vencido", proximo=past, tipo="tarefa", diario=False
     )
-    due = service.due_now()
-    assert any(d.id == item.id for d in due)
+    assert service.due_alert() == item
 
     for _ in range(4):  # 3 avisos + a volta em que expira
         service.register_alert(item.id)

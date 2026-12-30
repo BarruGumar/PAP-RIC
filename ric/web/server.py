@@ -162,11 +162,9 @@ class RicApp:
 
     def _watchdog_tick(self) -> None:
         """Um passo do vigilante: no máximo um aviso."""
-        due = self.reminders.due_now()
-        if not due:
+        item = self.reminders.due_alert()
+        if item is None:
             return
-        # Um alerta de cada vez — vários em paralelo = eco no browser
-        item = due[0]
         try:
             lag_s = (datetime.now() - datetime.fromisoformat(item.proximo_em)).total_seconds()
         except ValueError:

@@ -11,8 +11,9 @@ Estados: `pendente` → `disparado` → `confirmado` | `adiado` | `expirado` (ig
 - **Diário ignorado:** ao expirar regista `acao='expirado'` em `confirmacoes` e reagenda para a próxima ocorrência de `hora` (`pendente`, `avisos_feitos=0`). Nunca fica `expirado` para sempre.
 - **One-shot (`diario=False`):** ao confirmar fica `confirmado`; ignorado fica `expirado`, também registado em `confirmacoes`.
 - `register_alert` conta o aviso e agenda o seguinte: devolve `disparado` (tocar), outro estado (expirou) ou `None` (alguém respondeu entretanto).
+- **Um alerta de cada vez** (`due_alert`): enquanto um lembrete está `disparado` à espera de resposta, os outros esperam. Tocam quando ele for confirmado, adiado ou expirar (com os valores por defeito, cerca de 6 minutos no máximo).
 - Watchdog (~3 s, `RicApp._watchdog_tick`): no máximo um aviso por passo; regista `lag=` (atraso desde `proximo_em`) e `tts=`.
 
 `find_by_titulo`: primeiro substring; se nada bater, compara **palavras** sem acentos, artigos (`o`, `as`, `de`…) nem plural — «regar as plantas» encontra «Regar plantas». Todas as palavras do pedido têm de estar no título (não apaga o lembrete errado).
 
-API de serviço: `create`, `create_at`, `delete`, `find_by_titulo`, `due_now`, `register_alert`, `confirm`, `snooze`, `next_pending`, `list_active`.
+API de serviço: `create`, `create_at`, `delete`, `find_by_titulo`, `due_alert`, `register_alert`, `confirm`, `snooze`, `next_pending`, `list_active`.

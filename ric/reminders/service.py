@@ -191,19 +191,24 @@ class ReminderService:
         active = self.list_active()
         return active[0] if active else None
 
-    def due_now(self, agora: datetime | None = None) -> list[Reminder]:
-        agora = agora or datetime.now()
+    def due_alert(self) -> Reminder | None:
+        """O lembrete a avisar agora, um de cada vez.
+
+        Um `disparado` está no ecrã à espera de resposta: vem primeiro e, até
+        ser respondido ou expirar, os outros esperam.
+        """
         with self._db.connect() as conn:
-            rows = conn.execute(
+            row = conn.execute(
                 """
                 SELECT * FROM lembretes
                 WHERE estado IN ('pendente', 'adiado', 'disparado')
-                  AND proximo_em <= ?
-                ORDER BY proximo_em ASC, id ASC
-                """,
-                (agora.isoformat(timespec="seconds"),),
-            ).fetchall()
-        return [self._row(r) for r in rows]
+                ORDER BY estado = 'disparado' DESC, proximo_em ASC, id ASC
+                LIMIT 1
+                """
+            ).fetchone()
+        if row is None or row["proximo_em"] > datetime.now().isoformat(timespec="seconds"):
+            return None
+        return self._row(row)
 
     def mark_fired(self, reminder_id: int) -> Reminder | None:
         """Marca disparado só se ainda estiver devido (evita corrida com confirm)."""
