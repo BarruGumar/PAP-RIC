@@ -14,7 +14,7 @@ py -m ric ui          # noutro terminal
 
 - Abre `http://127.0.0.1:8787/`, deixa usar o microfone e toca uma vez no ecrã.
 - Espera pelas mensagens «aquecido» no terminal. Sem isso, a primeira resposta demora muito mais.
-- Corre `py -m ric list`: não deve haver lembretes antigos para a hora da demo.
+- Corre `py -m ric list`: não deve haver lembretes ativos atrasados. Tocam primeiro, um a um, e o da demo fica à espera.
 - Desliga o Wi-Fi, para mostrar que não é preciso.
 
 ## Passo a passo

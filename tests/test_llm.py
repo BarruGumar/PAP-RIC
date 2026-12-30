@@ -1006,12 +1006,20 @@ def test_resposta_a_que_lembrete_conta_mesmo_sem_tool(tmp_path: Path) -> None:
     assert [r.titulo for r in svc.list_all()] == ["Ligar à Maria"]
 
 
-def test_pedido_novo_depois_da_pergunta_nao_apaga(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    "pedido",
+    [
+        "Lembra-me de ligar à Maria às 18 horas.",
+        "Põe um lembrete para ligar à Maria às 18 horas.",
+        "Quero marcar ligar à Maria às 18 horas.",
+    ],
+)
+def test_pedido_novo_depois_da_pergunta_nao_apaga(tmp_path: Path, pedido: str) -> None:
     """Com a pergunta à vista, o 3b real chamava apagar em vez de criar."""
     svc = _dois_para_ligar(tmp_path)
 
     def chat_fn(messages, _tools):
-        novo = messages[-1]["content"].startswith("Lembra-me")
+        novo = messages[-1]["content"] == pedido
         if novo and not any("queres apagar?" in m["content"] for m in messages):
             args = {"titulo": "Ligar à Maria", "hora": "18:00"}
             return {"message": {"content": "", "tool_calls": [
@@ -1020,5 +1028,5 @@ def test_pedido_novo_depois_da_pergunta_nao_apaga(tmp_path: Path) -> None:
 
     llm = LlmService(reminders=svc, chat_fn=chat_fn)
     llm.chat("Apaga o jantar.")
-    assert llm.chat("Lembra-me de ligar à Maria às 18 horas.").startswith("Combinado")
+    assert llm.chat(pedido).startswith("Combinado")
     assert len(svc.list_all()) == 3

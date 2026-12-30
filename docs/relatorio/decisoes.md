@@ -75,7 +75,7 @@ Cada decisão grande do RIC, com a data em que ficou escrita. As primeiras vêm 
 **Problema:** a revisão do código mostrou que o último aviso não tocava, que um lembrete ignorado deixava o RIC sem ouvir «ei RIC», que um lembrete diário podia falhar no dia seguinte e que, por voz, se podia apagar o lembrete errado.
 **Escolha:**
 - Tocam todos os avisos (3 por defeito, de 2 em 2 minutos). Sem resposta, 2 minutos depois do último o painel fecha, o ecrã mostra o que ficou por responder e a falha fica no histórico.
-- Um alerta de cada vez: o segundo espera pelo primeiro, no máximo cerca de 6 minutos. «Adiar» recomeça a contagem.
+- Um alerta de cada vez: o segundo espera pelo primeiro, no máximo cerca de 6 minutos por cada lembrete à frente. «Adiar» recomeça a contagem.
 - Para apagar por voz, o programa escolhe pelas palavras da pessoa e ignora o `id` da LLM. Na dúvida pergunta. Não pede confirmação antes, mas diz o que apagou.
 - Medicação: a mesma regra para criar e para apagar. A API deixou de aceitar «sou o cuidador»; até haver PIN (etapa 2) não se cria medicação por nenhum caminho.
 **Alternativa:** mostrar os alertas todos ao mesmo tempo. Ficou de fora porque «Já fiz» podia confirmar o lembrete errado.

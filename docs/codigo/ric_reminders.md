@@ -12,7 +12,7 @@ Estados: `pendente` → `disparado` → `confirmado` | `adiado` | `expirado` (ig
 - **One-shot (`diario=False`):** ao confirmar fica `confirmado`; ignorado fica `expirado`, também registado em `confirmacoes`.
 - `register_alert` conta o aviso e agenda o seguinte: devolve `disparado` (tocar), outro estado (expirou) ou `None` (alguém respondeu entretanto).
 - **Adiar** recomeça a contagem: quando voltar, o lembrete tem outra vez direito a todos os avisos.
-- **Um alerta de cada vez** (`due_alert`): enquanto um lembrete está `disparado` à espera de resposta, os outros esperam. Tocam quando ele for confirmado, adiado ou expirar (com os valores por defeito, cerca de 6 minutos no máximo).
+- **Um alerta de cada vez** (`due_alert`): enquanto um lembrete está `disparado` à espera de resposta, os outros esperam. Tocam quando ele for confirmado, adiado ou expirar (com os valores por defeito, cerca de 6 minutos no máximo **por cada lembrete à frente**). Se o RIC esteve desligado, os atrasados tocam primeiro, um a um.
 - Watchdog (~3 s, `RicApp._watchdog_tick`): no máximo um aviso por passo; regista `lag=` (atraso desde `proximo_em`) e `tts=`.
 
 `match_dito(texto)`: os lembretes **ativos** que a pessoa nomeou, para apagar por voz. Compara palavras sem acentos, artigos nem plural. Conta se ela disse o título todo, ou se tudo o que disse (tirando «apaga», «por favor»…) está no título e na hora: «a Maria» encontra «Ligar à Maria», mas «ligar ao João» nunca. A hora pode vir em número ou por extenso («às onze», «11h», «às 6» para as 18:00), e os minutos só contam com a hora. Não percebe «meio-dia», «e meia» nem «à uma»: nesses casos o RIC volta a perguntar.

@@ -29,7 +29,7 @@ O que o planeamento exigia como mínimo da etapa (lembretes sem LLM, um turno de
 
 Escrevi a aplicação nova na pasta `ric/`, em Python, e arquivei o protótipo antigo em `archive/legacy/`. Tudo corre num só processo, que serve o rosto no browser em `http://127.0.0.1:8787` e guarda os dados numa base SQLite em `ric-data/`.
 
-No dia 30/12/2026 corri a bateria de testes automáticos (`py -m pytest tests/`): **206 testes, todos a passar**, em menos de 30 segundos. O número de testes de cada subfase vai indicado abaixo.
+No dia 30/12/2026 corri a bateria de testes automáticos (`py -m pytest tests/`): **208 testes, todos a passar**, em menos de 30 segundos. O número de testes de cada subfase vai indicado abaixo.
 
 Desenvolvo num portátil com Intel Core i7-12700H (14 núcleos, 20 threads), 16 GB de RAM, placa gráfica NVIDIA GeForce RTX 3050 Ti e Windows 11 Home. Este portátil é muito mais potente do que a máquina final, e o Ollama usa lá a placa gráfica, por isso os tempos que meço nele não servem para prever os do RIC.
 
@@ -86,7 +86,7 @@ Se o Ollama estiver desligado, o resto do RIC arranca na mesma e a conversa resp
 
 Testei e pus de parte o Chatterbox como voz, por ser demasiado pesado para este hardware (ver secção 3).
 
-**Evidência:** `ric/voice/stt.py`, `ric/voice/tts.py`, `ric/voice/session.py`, `ric/llm/`, `ric/reminders/voz.py`, `ric/db/gostos.py`; testes `test_llm.py` (55), `test_stt.py` (20), `test_voice.py` (11), `test_voice_session.py` (16), `test_alert_voice.py` (25), `test_bench.py` (3). Explicação por módulo em `docs/codigo/ric_llm.md` e `docs/codigo/ric_voice.md`.
+**Evidência:** `ric/voice/stt.py`, `ric/voice/tts.py`, `ric/voice/session.py`, `ric/llm/`, `ric/reminders/voz.py`, `ric/db/gostos.py`; testes `test_llm.py` (57), `test_stt.py` (20), `test_voice.py` (11), `test_voice_session.py` (16), `test_alert_voice.py` (25), `test_bench.py` (3). Explicação por módulo em `docs/codigo/ric_llm.md` e `docs/codigo/ric_voice.md`.
 
 **Medições.** Para medir, criei um banco de testes (`py -m ric bench`, código em `ric/bench.py`) com 20 frases fixas em `docs/estudos/FRASES-TESTE.md`. No PC, só com texto, o `qwen2.5:3b` escolheu a ferramenta certa em 19 de 20 frases. Corrigi a que falhava («adoro», ver secção 5) e passou a **20 de 20**. Respondeu em 0,2 s, em média, nas frases de conversa e em 1,7 s no pior caso. Estes tempos são com a placa gráfica do portátil e não se aplicam ao DN2820FYK. Lá vou medir o mesmo, e também com voz. Antes de o RIC passar a pré-aquecer o Piper, o Whisper e o Ollama ao arrancar, o primeiro turno demorava cerca de 50 s. [PREENCHER: tempos stt/tts e turno completo com as 10 gravações (`py -m ric bench`)]
 

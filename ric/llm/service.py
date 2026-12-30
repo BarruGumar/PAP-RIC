@@ -36,7 +36,7 @@ _PERGUNTA_APAGAR_QUAL = "Que lembrete queres apagar?"
 _PERGUNTA_APAGAR_HORA = "Tenho vários parecidos. A que horas é o que queres apagar?"
 _PERGUNTAS_APAGAR = frozenset({_PERGUNTA_APAGAR_QUAL, _PERGUNTA_APAGAR_HORA})
 _PERGUNTAS = frozenset({_PERGUNTA_O_QUE, _PERGUNTA_HORA}) | _PERGUNTAS_APAGAR
-_PEDIDO_NOVO_RE = re.compile(r"\b(?:lembra|relembra|cria|marca)\b")
+_PEDIDO_NOVO_RE = re.compile(r"\b(?:(?:re)?lembrar?|criar?|marcar?|adicionar?|põe|poe|pôr|novo)\b")
 HISTORY_MAX_MESSAGES = 6
 HISTORY_IDLE_SECONDS = 120.0
 
