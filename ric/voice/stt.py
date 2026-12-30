@@ -68,8 +68,10 @@ class SpeechToText:
         model_size: str = "small",
         language: str = "pt",
         auto_load: bool = True,
+        keep_last: bool = False,
     ) -> None:
         self.cache_dir = cache_dir
+        self.keep_last = keep_last  # só em debug: a voz da pessoa não fica em disco
         self.model_size = model_size
         self.language = language
         self._auto_load = auto_load
@@ -203,7 +205,7 @@ class SpeechToText:
             tmp.write(data)
             path = Path(tmp.name)
         try:
-            if self.cache_dir is not None:
+            if self.keep_last and self.cache_dir is not None:
                 try:
                     shutil.copy2(path, self.cache_dir / f"last{suffix}")
                 except Exception:  # noqa: BLE001

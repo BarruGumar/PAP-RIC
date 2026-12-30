@@ -44,6 +44,7 @@ class VoiceSession:
         follow_up_question_s: float = 8.0,
         follow_up_s: float = 4.0,
         follow_up_max_turns: int = 6,
+        debug: bool = False,
     ) -> None:
         self.events = events
         self.stt = stt
@@ -52,6 +53,7 @@ class VoiceSession:
         self.follow_up_question_s = follow_up_question_s
         self.follow_up_s = follow_up_s
         self.follow_up_max_turns = follow_up_max_turns
+        self.debug = debug  # frases no registo só em debug
         self._lock = threading.Lock()
         self.last_transcript: str | None = None
         self.last_reply: str | None = None
@@ -122,7 +124,8 @@ class VoiceSession:
             self._finish_error(str(exc))
             raise
         t_stt = time.perf_counter() - t0
-        print(f"[RIC] ouvi: {text!r}", flush=True)
+        if self.debug:
+            print(f"[RIC] ouvi: {text!r}", flush=True)
 
         with self._lock:
             self.last_transcript = text
@@ -140,7 +143,8 @@ class VoiceSession:
             reply = self._maybe_chat(text)
             t_llm = time.perf_counter() - t1
         if reply:
-            print(f"[RIC] resposta: {reply!r}", flush=True)
+            if self.debug:
+                print(f"[RIC] resposta: {reply!r}", flush=True)
             self.last_reply = reply
         follow_up_s = self._decide_follow_up(text, reply)
         self.last_follow_up_s = follow_up_s

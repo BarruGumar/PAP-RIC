@@ -180,3 +180,9 @@ def test_voice_wake_and_utterance(http_server) -> None:
     assert health["data"]["voice"]["wake"]["mode"] == "manual"
     assert health["data"]["voice"]["last_transcript"] == "beber água"
     assert health["data"]["voice"]["last_reply"] == "Ok, beber água"
+
+
+@pytest.mark.parametrize("debug", [False, True])
+def test_gravar_voz_e_frases_depende_de_ric_debug(tmp_path: Path, debug: bool) -> None:
+    app = RicApp(Settings(data_dir=tmp_path, wake_enabled=False, debug=debug))
+    assert (app.stt.keep_last, app.session.debug) == (debug, debug)

@@ -53,6 +53,7 @@ class RicApp:
             cache_dir=settings.data_dir / "stt",
             model_size=settings.whisper_model,
             language=settings.stt_language,
+            keep_last=settings.debug,
         )
         self.gostos = GostosStore(self.db)
         self.llm = LlmService(
@@ -71,6 +72,7 @@ class RicApp:
             follow_up_question_s=settings.follow_up_question_s,
             follow_up_s=settings.follow_up_s,
             follow_up_max_turns=settings.follow_up_max_turns,
+            debug=settings.debug,
         )
         detector = try_create_detector(settings)
         self.wake = WakeWordService(
@@ -210,7 +212,7 @@ class RicApp:
             }
         )
         print(
-            f"[RIC] Alerta lembrete #{fresh.id}: {fresh.titulo} "
+            f"[RIC] alerta do lembrete #{fresh.id}, aviso {fresh.avisos_feitos} "
             f"(lag={lag_s:.1f}s tts={tts_s:.1f}s)",
             flush=True,
         )
@@ -382,7 +384,7 @@ def make_handler(app: RicApp) -> type[BaseHTTPRequestHandler]:
                     raw = base64.b64decode(audio_b64, validate=True)
                     texto = app.session.stt.transcribe_bytes(raw, suffix=".wav")
                     acao = interpretar_resposta(texto)
-                    print(f"[RIC] resposta ao alerta: {texto!r} -> {acao}", flush=True)
+                    print(f"[RIC] resposta ao alerta: {acao}", flush=True)
                     app.events.publish({"type": "transcript", "text": texto})
                     if acao == "confirmar":
                         app.confirm_reminder(rid)

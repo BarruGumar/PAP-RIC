@@ -475,7 +475,7 @@ class LlmService:
                 self.on_reminders_changed(item.to_dict())
             except Exception as exc:  # noqa: BLE001
                 _log(f"on_reminders_changed falhou: {exc}")
-        _log(f"lembrete criado via voz: #{item.id} {item.titulo!r} {item.hora}")
+        _log(f"lembrete criado via voz: #{item.id}")
         return json.dumps(payload, ensure_ascii=False)
 
     def _tool_apagar(self, args: dict[str, Any]) -> str:
@@ -544,7 +544,7 @@ class LlmService:
                 self.on_reminders_changed(item.to_dict())
             except Exception as exc:  # noqa: BLE001
                 _log(f"on_reminders_changed falhou: {exc}")
-        _log(f"lembrete apagado via voz: #{item.id} {item.titulo!r}")
+        _log(f"lembrete apagado via voz: #{item.id}")
         return json.dumps(payload, ensure_ascii=False)
 
     def _tool_guardar_gosto(self, args: dict[str, Any]) -> str:
@@ -561,7 +561,7 @@ class LlmService:
             g = self.gostos.add(categoria=categoria, valor=valor)
         except ValueError as exc:
             return json.dumps({"erro": str(exc)}, ensure_ascii=False)
-        _log(f"gosto guardado: {g.categoria}={g.valor!r}")
+        _log(f"gosto guardado: #{g.id}")
         return json.dumps(
             {
                 "ok": True,

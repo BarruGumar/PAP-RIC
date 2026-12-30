@@ -51,7 +51,7 @@ Health: `/api/v1/health` → `voice.engine` / `voice.piper`.
 - `join_transcript_segments`: rejeita segmentos com `no_speech_prob ≥ 0.6` ou `avg_logprob < -1.2`.
 - `initial_prompt` curto (PT-PT). Prompt longo + beam baixo fazia o Whisper inventar frases.
 - Warm-up: carrega o modelo e corre uma transcrição de WAV silencioso curto (aquece CTranslate2).
-- Último áudio guardado em `ric-data/stt/last.wav` para debug.
+- **Privacidade:** o áudio só existe num ficheiro temporário enquanto é transcrito. O último áudio (`ric-data/stt/last.wav`) e as frases ouvidas e ditas no registo só ficam gravados com `RIC_DEBUG=1`. Por defeito o registo mostra só tempos, ações e o `#id` do lembrete ou gosto. A voz gerada pelo RIC fica em `ric-data/tts/` (últimos 8 ficheiros), porque o browser precisa de a ir buscar.
 - Sem pacote: `available=False` → API devolve 503 com mensagem clara.
 
 ```text

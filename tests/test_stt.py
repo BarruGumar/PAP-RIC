@@ -127,3 +127,12 @@ def test_join_transcript_segments_drops_high_segment_no_speech_prob() -> None:
         _segment("ric", no_speech_prob=0.2),
     ]
     assert join_transcript_segments(segments) == "olá ric"
+
+
+@pytest.mark.parametrize("keep_last, ficheiros", [(False, []), (True, ["last.wav"])])
+def test_audio_so_fica_em_disco_em_debug(
+    tmp_path: Path, keep_last: bool, ficheiros: list[str]
+) -> None:
+    stt = SpeechToText(backend=lambda _p: "olá", cache_dir=tmp_path, keep_last=keep_last)
+    stt.transcribe_bytes(b"RIFF")
+    assert [p.name for p in tmp_path.iterdir()] == ficheiros

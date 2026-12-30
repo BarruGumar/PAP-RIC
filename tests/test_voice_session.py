@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from ric.core.events import EventBus
 from ric.voice.session import VoiceSession
 from ric.voice.stt import SpeechToText
@@ -225,3 +227,19 @@ def test_invalid_base64_returns_idle() -> None:
     with pytest.raises(ValueError):
         session.process_base64("!!!not-base64!!!")
     assert events.state == "idle"
+
+
+@pytest.mark.parametrize("debug", [False, True])
+def test_frases_so_vao_para_o_registo_em_debug(
+    capsys: pytest.CaptureFixture[str], debug: bool
+) -> None:
+    session = VoiceSession(
+        events=EventBus(),
+        stt=SpeechToText(backend=lambda _p: "estou triste"),
+        llm=_ReplyLlm({"estou triste": "Conta-me mais."}),
+        debug=debug,
+    )
+    session.process_audio(b"RIFF")
+    saida = capsys.readouterr().out
+    assert ("estou triste" in saida, "Conta-me mais" in saida) == (debug, debug)
+    assert "voz: stt=" in saida
